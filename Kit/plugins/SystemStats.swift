@@ -71,6 +71,9 @@ public class SystemStats {
             }
         }
     }
+    fileprivate var remoteEnabled: Bool {
+        self.monitoring || self.control || self.update
+    }
     public let id: UUID
     public var isAuthorized: Bool = false
     public var auth: RemoteAuth = RemoteAuth()
@@ -220,12 +223,16 @@ public class SystemStats {
     @objc private func successLogin() {
         self.isAuthorized = true
         NotificationCenter.default.post(name: .remoteState, object: nil, userInfo: ["auth": self.isAuthorized])
-        self.mqtt.connect()
+        self.start()
         debug("Login successfully on Stats Remote", log: self.log)
     }
     
     public func start() {
-        self.mqtt.connect()
+        if self.remoteEnabled {
+            self.mqtt.connect()
+        } else {
+            self.fetchAccount()
+        }
     }
     
     fileprivate func authorize(rejectedToken: String? = nil, completion: @escaping (Result<String, Error>) -> Void) {
@@ -298,6 +305,7 @@ public class SystemStats {
     }
     
     private func registerDevice(omitCooldown: Bool = false) {
+        guard self.remoteEnabled else { return }
         let oneHour: TimeInterval = 3600
         let now = Date()
         self.cooldownLock.lock()
@@ -370,7 +378,6 @@ public class SystemStats {
         
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.setValue("Bearer \(SystemStats.shared.auth.accessToken)", forHTTPHeaderField: "Authorization")
         
         struct AccountResponse: Codable {
             let plan: AccountPlan
@@ -992,8 +999,7 @@ class MQTTManager: NSObject {
         self.session = URLSession(configuration: .default, delegate: self, delegateQueue: delegateQueue)
         
         self.reachability.reachable = { [weak self] in
-            if SystemStats.shared.auth.hasCredentials(),
-               SystemStats.shared.monitoring || SystemStats.shared.control || SystemStats.shared.update {
+            if SystemStats.shared.auth.hasCredentials() {
                 self?.connect()
             }
         }
@@ -1017,7 +1023,7 @@ class MQTTManager: NSObject {
     
     public func connect(rejectedToken: String? = nil) {
         self.onStateQueue {
-            guard !self.isConnected && !self.isConnecting else { return }
+            guard SystemStats.shared.remoteEnabled, !self.isConnected && !self.isConnecting else { return }
             self.isDisconnected = false
             self.isConnecting = true
             let generation = self.connectionGeneration
