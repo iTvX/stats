@@ -82,6 +82,7 @@ public class DB {
     private let snapshotWriteLock = NSLock()
     private let snapshotClock: () -> Date
     private let ttl: Int = 60*60
+    private var compactionTimer: DispatchSourceTimer?
     
     private let historyQueue = DispatchQueue(label: "eu.exelban.db.history")
     private let historyRetention: TimeInterval = 24*60*60
@@ -113,6 +114,7 @@ public class DB {
             if let lldb = LLDB(path.appendingPathComponent("lldb").path) {
                 self.lldb = lldb
                 self.startHistoryTimer()
+                self.startCompactionTimer()
                 return
             }
         }
@@ -128,6 +130,7 @@ public class DB {
     
     deinit {
         self.historyTimer?.cancel()
+        self.compactionTimer?.cancel()
         self.lldb?.close()
     }
     
@@ -327,6 +330,25 @@ public class DB {
         self.historyQueue.async { [weak self] in
             self?.cleanupHistory()
         }
+    }
+    
+    private func startCompactionTimer() {
+        let key = "maintenance@lastCompactionCheck"
+        let interval: TimeInterval = 7*24*60*60
+        let lastCheck = TimeInterval(self.lldb?.findOne(key) ?? "") ?? 0
+        let elapsed = Date().timeIntervalSince1970 - lastCheck
+        let delay = elapsed >= 0 && elapsed < interval ? interval - elapsed : 0
+        
+        let queue = DispatchQueue(label: "eu.exelban.db.compaction", qos: .utility)
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(wallDeadline: .now() + delay, repeating: interval, leeway: .seconds(60))
+        timer.setEventHandler { [weak self] in
+            guard let self, let lldb = self.lldb else { return }
+            lldb.compactIfNeeded()
+            lldb.insert(key, value: String(Date().currentTimeSeconds()))
+        }
+        timer.resume()
+        self.compactionTimer = timer
     }
     
     private func clean(_ key: String) {
