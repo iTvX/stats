@@ -247,8 +247,11 @@ public class Updater {
         
         print("Script staged at \(scriptDst)")
         
-        let scriptArgs = [scriptDst, "--app", pwd, "--dmg", dmg, "--mount", mountPoint, "--user", String(getuid())]
-
+        let scriptArgs = [
+            scriptDst, "--app", pwd, "--dmg", dmg, "--mount", mountPoint,
+            "--user", String(getuid()), "--pid", String(getpid())
+        ]
+        
         if needsElevation {
             if let err = self.runElevated("/bin/bash", args: scriptArgs) {
                 _ = self.runProcess("/usr/bin/hdiutil", ["detach", mountPoint, "-force"])
