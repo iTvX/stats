@@ -232,13 +232,12 @@ public class ProcessReader: CommandReader<[TopProcess]> {
         
         let pid = Int(pidString.filter("01234567890.".contains)) ?? 0
         var usage = Double(usageString.filter("01234567890.".contains)) ?? 0
-        if usageString.last == "G" {
-            usage *= 1024 // apply gigabyte multiplier
-        } else if usageString.last == "K" {
-            usage /= 1024 // apply kilobyte divider
-        } else if usageString.last == "M" && usageString.count == 5 {
-            usage /= 1024
-            usage *= 1000
+        switch usageString.last(where: { $0.isLetter }) {
+        case "K": usage *= 1024
+        case "M": usage *= 1024 * 1024
+        case "G": usage *= 1024 * 1024 * 1024
+        case "T": usage *= 1024 * 1024 * 1024 * 1024
+        default: break
         }
         
         var name: String = command
@@ -250,6 +249,6 @@ public class ProcessReader: CommandReader<[TopProcess]> {
             name = "Docker"
         }
         
-        return TopProcess(pid: pid, name: name, usage: usage * Double(1000 * 1000))
+        return TopProcess(pid: pid, name: name, usage: usage)
     }
 }
