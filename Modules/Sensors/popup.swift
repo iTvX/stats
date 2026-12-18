@@ -604,7 +604,7 @@ internal class FanView: NSStackView {
         let valueField: NSTextField = TextView()
         valueField.font = NSFont.systemFont(ofSize: 13, weight: .regular)
         valueField.alignment = .trailing
-        valueField.stringValue = self.fanValue == .percentage ? "\(self.fan.percentage)%" : self.fan.formattedValue
+        valueField.stringValue = self.displayValue(self.fan)
         valueField.toolTip = "\(value)"
         
         let percentage = self.fan.percentage < 0 ? 0 : self.fan.percentage
@@ -929,21 +929,21 @@ internal class FanView: NSStackView {
         self.sliderCallback(slider)
     }
     
+    // Fastest fan reports the highest percentage across fans, which can differ
+    // from the fan with the highest RPM when fans have different maximums.
+    private func displayValue(_ fan: Fan) -> String {
+        if self.fanValue == .percentage, let percentage = fan.speedPercentage {
+            return "\(percentage)%"
+        }
+        return fan.value == 1 ? "" : fan.formattedValue
+    }
+    
     public func update(_ value: Fan) {
         DispatchQueue.main.async(execute: {
             if (self.window?.isVisible ?? false) || !self.ready {
                 self.fan.value = value.value
                 
-                var newValue = ""
-                if value.value != 1 {
-                    if self.fan.maxSpeed == 1 || self.fan.maxSpeed == 0 {
-                        newValue = "\(Int(value.value)) RPM"
-                    } else {
-                        newValue = self.fanValue == .percentage ? "\(value.percentage)%" : value.formattedValue
-                    }
-                }
-                
-                self.valueField?.stringValue = newValue
+                self.valueField?.stringValue = self.displayValue(value)
                 self.valueField?.toolTip = value.formattedValue
                 
                 let percentage = value.percentage < 0 ? 0 : value.percentage

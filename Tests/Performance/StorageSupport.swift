@@ -47,6 +47,7 @@ final class LLDB {
     func deleteMany(_ keys: [String]) {}
     func delete(before prefix: String, timestamp: String) -> Bool { true }
     func close() {}
+    func compactIfNeeded() {}
 }
 
 extension Date {

@@ -162,7 +162,14 @@ internal class UsageReader: Reader<Battery_Usage> {
         self.usage.ACwatts = ACwatts
         
         let calculatedPower = self.usage.voltage * (Double(self.usage.current) / 1000)
-        self.usage.batteryPower = isARM ? (SMC.shared.getValue("PPBR") ?? calculatedPower) : calculatedPower
+        let isChargingOnARM = isARM && self.usage.isCharging
+        if isChargingOnARM, let power = batteryData?["BatteryPower"] as? NSNumber, power.int64Value > 0 {
+            self.usage.batteryPower = Double(power.int64Value) / 1000
+        } else if isChargingOnARM && self.usage.voltage > 0 && self.usage.current > 0 {
+            self.usage.batteryPower = calculatedPower
+        } else {
+            self.usage.batteryPower = isARM ? (SMC.shared.getValue("PPBR") ?? calculatedPower) : calculatedPower
+        }
         self.usage.adapterPower = SMC.shared.getValue("PDTR") ?? 0
         self.usage.adapterVoltage = 0
         if !self.usage.isBatteryPowered, let adapterDetails = self.getAdapterDetails() {
@@ -299,11 +306,13 @@ public class ProcessReader: Reader<[TopProcess]> {
             return
         }
         
-        let output = String(data: outputData.advanced(by: outputData.count/2), encoding: .utf8)
-        guard let output, !output.isEmpty else { return }
+        // Decode leniently and keep only the second sample. Splitting the bytes
+        // in half could cut a multibyte process name and drop the whole list.
+        let output = String(decoding: outputData, as: UTF8.self)
+        guard let header = output.range(of: "\nPID ", options: .backwards) else { return }
         
         var processes: [TopProcess] = []
-        output.enumerateLines { (line, _) in
+        String(output[header.upperBound...]).enumerateLines { (line, _) in
             if line.matches("^\\d+ *[^(\\d)]*\\d+\\.*\\d* *$") {
                 let str = line.trimmingCharacters(in: .whitespaces)
                 let pidFind = str.findAndCrop(pattern: "^\\d+")

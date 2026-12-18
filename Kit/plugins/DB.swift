@@ -67,7 +67,7 @@ public struct HistoryBucket: Codable {
                 self.values[path] = value
             }
         }
-        if bucket.recordedAt >= self.recordedAt {
+        if bucket.recordedAt.timeIntervalSinceReferenceDate >= self.recordedAt.timeIntervalSinceReferenceDate {
             self.recordedAt = bucket.recordedAt
             self.snapshot = bucket.snapshot
         }
@@ -82,6 +82,7 @@ public class DB {
     private let snapshotWriteLock = NSLock()
     private let snapshotClock: () -> Date
     private let ttl: Int = 60*60
+    private var compactionTimer: DispatchSourceTimer?
     
     private let historyQueue = DispatchQueue(label: "eu.exelban.db.history")
     private let historyRetention: TimeInterval = 24*60*60
@@ -113,6 +114,7 @@ public class DB {
             if let lldb = LLDB(path.appendingPathComponent("lldb").path) {
                 self.lldb = lldb
                 self.startHistoryTimer()
+                self.startCompactionTimer()
                 return
             }
         }
@@ -128,6 +130,7 @@ public class DB {
     
     deinit {
         self.historyTimer?.cancel()
+        self.compactionTimer?.cancel()
         self.lldb?.close()
     }
     
@@ -146,7 +149,10 @@ public class DB {
         let now = self.snapshotClock()
         let shouldWrite: Bool = self.queue.sync {
             self._values[key] = value
-            if !force, let ts = self._writeTS[key], now >= ts, now.timeIntervalSince(ts) < 30 {
+            // Compare raw intervals instead of Dates; Date >= crashed on macOS 27.2 (#3725).
+            if !force, let ts = self._writeTS[key],
+               now.timeIntervalSinceReferenceDate >= ts.timeIntervalSinceReferenceDate,
+               now.timeIntervalSince(ts) < 30 {
                 return false
             }
             return true
@@ -204,7 +210,7 @@ public class DB {
                 return
             }
             var values = self.load(key: key, from: start, to: end) ?? [:]
-            for (timestamp, bucket) in self.historyBuckets[key] ?? [:] where timestamp >= start && timestamp < end {
+            for (timestamp, bucket) in self.historyBuckets[key] ?? [:] where timestamp.timeIntervalSinceReferenceDate >= start.timeIntervalSinceReferenceDate && timestamp < end {
                 if values[timestamp] != nil {
                     values[timestamp]?.merge(bucket)
                 } else {
@@ -302,13 +308,13 @@ public class DB {
         let now = Date()
         let cutoff = self.historyMinute(now.addingTimeInterval(-self.historyRetention))
         for key in Array(self.historyBuckets.keys) {
-            self.historyBuckets[key] = self.historyBuckets[key]?.filter{ $0.key >= cutoff }
+            self.historyBuckets[key] = self.historyBuckets[key]?.filter{ $0.key.timeIntervalSinceReferenceDate >= cutoff.timeIntervalSinceReferenceDate }
             if self.historyBuckets[key]?.isEmpty == true {
                 self.historyBuckets.removeValue(forKey: key)
             }
         }
         
-        if let lastCleanup = self.lastHistoryCleanup, now >= lastCleanup, now.timeIntervalSince(lastCleanup) < 15*60 {
+        if let lastCleanup = self.lastHistoryCleanup, now.timeIntervalSinceReferenceDate >= lastCleanup.timeIntervalSinceReferenceDate, now.timeIntervalSince(lastCleanup) < 15*60 {
             return
         }
         if self.prune(before: cutoff) {
@@ -327,6 +333,25 @@ public class DB {
         self.historyQueue.async { [weak self] in
             self?.cleanupHistory()
         }
+    }
+    
+    private func startCompactionTimer() {
+        let key = "maintenance@lastCompactionCheck"
+        let interval: TimeInterval = 7*24*60*60
+        let lastCheck = TimeInterval(self.lldb?.findOne(key) ?? "") ?? 0
+        let elapsed = Date().timeIntervalSince1970 - lastCheck
+        let delay = elapsed >= 0 && elapsed < interval ? interval - elapsed : 0
+        
+        let queue = DispatchQueue(label: "eu.exelban.db.compaction", qos: .utility)
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(wallDeadline: .now() + delay, repeating: interval, leeway: .seconds(60))
+        timer.setEventHandler { [weak self] in
+            guard let self, let lldb = self.lldb else { return }
+            lldb.compactIfNeeded()
+            lldb.insert(key, value: String(Date().currentTimeSeconds()))
+        }
+        timer.resume()
+        self.compactionTimer = timer
     }
     
     private func clean(_ key: String) {

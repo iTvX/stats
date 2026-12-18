@@ -98,7 +98,7 @@ internal class InfoReader: Reader<GPUs> {
     public override func read() {
         // Keep discovery fresh for device changes; copy only the properties used below.
         guard let accelerators = fetchIOService(kIOAcceleratorClassName, properties: [
-            "IOClass", "IOPCIMatch", "IOPCIPrimaryMatch", "PerformanceStatistics", "AGCInfo"
+            "IOClass", "IOPCIMatch", "IOPCIPrimaryMatch", "PerformanceStatistics", "AGCInfo", "Removable"
         ]) else {
             return
         }
@@ -180,6 +180,10 @@ internal class InfoReader: Reader<GPUs> {
                 type = .unknown
             }
             
+            if type == .discrete, (accelerator["Removable"] as? NSNumber)?.boolValue == true {
+                type = .external
+            }
+
             if model == "" {
                 model = predictModel
             }

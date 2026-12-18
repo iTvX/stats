@@ -258,12 +258,17 @@ public struct Fan: Sensor_p, Codable {
     public var maxSpeed: Double
     public var value: Double
     public var mode: FanMode
+    var maxPercentage: Int?
     
-    public var percentage: Int {
-        if self.value != 0 && self.maxSpeed != 0 && self.value != 1 && self.maxSpeed != 1 {
-            return (100*Int(self.value)) / Int(self.maxSpeed)
+    var speedPercentage: Int? {
+        if let maxPercentage = self.maxPercentage {
+            return maxPercentage
         }
-        return 0
+        guard self.value != 1 && self.maxSpeed > 1 else { return nil }
+        return (100*Int(self.value)) / Int(self.maxSpeed)
+    }
+    public var percentage: Int {
+        return self.speedPercentage ?? 0
     }
     
     public var group: SensorGroup = .sensor
@@ -624,6 +629,7 @@ internal let SensorsList: [Sensor] = [
     
     Sensor(key: "PC3C", name: "RAM", group: .sensor, type: .power, platforms: Platform.all),
     Sensor(key: "PPBR", name: "Battery", group: .sensor, type: .power, platforms: Platform.all),
+    Sensor(key: "PD0R", name: "DC In Rail Power", group: .sensor, type: .power, platforms: Platform.all),
     Sensor(key: "PDTR", name: "DC In", group: .sensor, type: .power, platforms: Platform.all),
     Sensor(key: "PMTR", name: "Memory Total", group: .sensor, type: .power, platforms: Platform.all),
     Sensor(key: "PSTR", name: "System Total", group: .sensor, type: .power, platforms: Platform.all),
@@ -633,7 +639,8 @@ internal let SensorsList: [Sensor] = [
     Sensor(key: "PU2R", name: "Thunderbolt Right", group: .sensor, type: .power, platforms: Platform.all),
     
     Sensor(key: "PDBR", name: "Power Delivery Brightness", group: .sensor, type: .power, platforms: Platform.m1Gen + Platform.m4Gen),
-    Sensor(key: "PBwo", name: "Display Backlight", group: .sensor, type: .power, platforms: Platform.m5Gen + [Platform.a18Pro])
+    Sensor(key: "PBwo", name: "Display Backlight", group: .sensor, type: .power, platforms: Platform.m5Gen + [Platform.a18Pro]),
+    Sensor(key: "PBLR", name: "Display Backlight", group: .sensor, type: .power, platforms: Platform.m6Gen)
 ]
 
 internal let HIDSensorsList: [Sensor] = [
