@@ -306,11 +306,13 @@ public class ProcessReader: Reader<[TopProcess]> {
             return
         }
         
-        let output = String(data: outputData.advanced(by: outputData.count/2), encoding: .utf8)
-        guard let output, !output.isEmpty else { return }
+        // Decode leniently and keep only the second sample. Splitting the bytes
+        // in half could cut a multibyte process name and drop the whole list.
+        let output = String(decoding: outputData, as: UTF8.self)
+        guard let header = output.range(of: "\nPID ", options: .backwards) else { return }
         
         var processes: [TopProcess] = []
-        output.enumerateLines { (line, _) in
+        String(output[header.upperBound...]).enumerateLines { (line, _) in
             if line.matches("^\\d+ *[^(\\d)]*\\d+\\.*\\d* *$") {
                 let str = line.trimmingCharacters(in: .whitespaces)
                 let pidFind = str.findAndCrop(pattern: "^\\d+")

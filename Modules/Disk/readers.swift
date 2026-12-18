@@ -311,7 +311,8 @@ private func runProcess(path: String, args: [String] = []) -> String? {
     }
     
     let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
-    return String(data: outputData, encoding: .utf8)
+    // ps truncates comm to 16 bytes, which can split a multibyte character.
+    return String(decoding: outputData, as: UTF8.self)
 }
 
 internal class SMARTReader: Reader<Disks> {

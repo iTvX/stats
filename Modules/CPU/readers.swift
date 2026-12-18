@@ -195,8 +195,10 @@ public class ProcessReader: CommandReader<[TopProcess]> {
     public override func read() {
         let count = self.numberOfProcesses
         guard count > 0 else { return }
-        guard let sample = self.runCommand("/bin/ps", arguments: ["-Aceo pid,pcpu,comm", "-r"]),
-              let output = String(data: sample.stdout, encoding: .utf8), !output.isEmpty else { return }
+        guard let sample = self.runCommand("/bin/ps", arguments: ["-Aceo pid,pcpu,comm", "-r"]) else { return }
+        // ps truncates comm to 16 bytes, which can split a multibyte character.
+        let output = String(decoding: sample.stdout, as: UTF8.self)
+        guard !output.isEmpty else { return }
         var index = 0
         var processes: [TopProcess] = []
         output.enumerateLines { (line, stop) in

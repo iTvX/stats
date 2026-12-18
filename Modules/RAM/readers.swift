@@ -130,8 +130,11 @@ public class ProcessReader: CommandReader<[TopProcess]> {
         // physical footprint collection is independent of top's framework scan.
         var arguments = ["-l", "1", "-F", "-o", "mem", "-stats", "pid,command,mem"]
         if !combined { arguments += ["-n", "\(count)"] }
-        guard let sample = self.runCommand("/usr/bin/top", arguments: arguments),
-              let output = String(data: sample.stdout, encoding: .utf8), !output.isEmpty else { return }
+        guard let sample = self.runCommand("/usr/bin/top", arguments: arguments) else { return }
+        // Decode leniently: a process name truncated inside a multibyte
+        // character must not discard the whole list.
+        let output = String(decoding: sample.stdout, as: UTF8.self)
+        guard !output.isEmpty else { return }
 
         var processes: [TopProcess] = []
         output.enumerateLines { (line, _) in
