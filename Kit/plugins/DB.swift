@@ -149,7 +149,10 @@ public class DB {
         let now = self.snapshotClock()
         let shouldWrite: Bool = self.queue.sync {
             self._values[key] = value
-            if !force, let ts = self._writeTS[key], now >= ts, now.timeIntervalSince(ts) < 30 {
+            // Compare raw intervals instead of Dates; Date >= crashed on macOS 27.2 (#3725).
+            if !force, let ts = self._writeTS[key],
+               now.timeIntervalSinceReferenceDate >= ts.timeIntervalSinceReferenceDate,
+               now.timeIntervalSince(ts) < 30 {
                 return false
             }
             return true
