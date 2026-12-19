@@ -111,7 +111,7 @@ open class Module {
     
     public var popupKeyboardShortcut: [UInt16] { self.popupView?.keyboardShortcut ?? [] }
     
-    private var moduleType: ModuleType
+    public let moduleType: ModuleType
     
     private var settingsView: Settings_v? = nil
     private var popup: PopupWindow? = nil
