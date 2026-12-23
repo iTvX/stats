@@ -94,6 +94,13 @@ open class Module {
         return self.settingsWindow
     }
     public let portal: Portal_p?
+    public var portalVisible: Bool = false {
+        didSet {
+            if self.enabled {
+                self.updateReaderVisibility()
+            }
+        }
+    }
     
     public var name: String { config.name }
     public var combinedPosition: Int {
@@ -273,10 +280,11 @@ open class Module {
     }
     
     private func readerHasVisibleConsumer(_ reader: Reader_p) -> Bool {
-        // Regular readers can enter sleep mode while either view is already open.
+        // Regular readers can enter sleep mode while a view is already open.
         let shared = reader.sleep || (!reader.popup && !reader.preview)
         return self.enabled && (
             (self.popupVisible && (reader.popup || shared)) ||
+            (self.portalVisible && shared) ||
             (self.settingsVisible && (reader.preview || shared))
         )
     }
