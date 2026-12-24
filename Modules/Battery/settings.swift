@@ -96,7 +96,7 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
             ))
         ]))
         
-        if widgets.contains(where: { $0 == .battery || $0 == .text }) {
+        if widgets.contains(where: { $0 == .battery || $0 == .batteryDetails || $0 == .text }) {
             self.addArrangedSubview(PreferencesSection([
                 PreferencesRow(localizedString("Time format"), component: selectView(
                     action: #selector(toggleTimeFormat),
