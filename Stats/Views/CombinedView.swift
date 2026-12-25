@@ -52,7 +52,9 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
             }
         }
         
-        self.popup = PopupWindow(title: "Combined modules", module: .combined, view: Popup()) { _ in }
+        self.popup = PopupWindow(title: "Combined modules", module: .combined, view: Popup()) { state in
+            modules.filter({ $0.portal != nil }).forEach { $0.portalVisible = state }
+        }
         
         if self.status {
             self.enable()
@@ -124,9 +126,6 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         self.view.setFrameSize(NSSize(width: w, height: self.view.frame.height))
         self.menuBarItem?.length = w
     }
-    
-    // call when popup appear/disappear
-    private func visibilityCallback(_ state: Bool) {}
     
     @objc private func handleClick() {
         if self.iconOnly || self.combinedModulesPopup {
