@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A103AA0C0000000000000001 /* libIOReport.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C1E45552D11D66200525864 /* libIOReport.tbd */; };
+		A103AA0B0000000000000001 /* EnergySampler.h in Headers */ = {isa = PBXBuildFile; fileRef = A103AA0B0000000000000002 /* EnergySampler.h */; settings = {ATTRIBUTES = (Private, ); }; };
+		A103AA0A0000000000000001 /* EnergySampler.m in Sources */ = {isa = PBXBuildFile; fileRef = A103AA0A0000000000000002 /* EnergySampler.m */; };
+		A103AA090000000000000001 /* SharedEnergySource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA090000000000000002 /* SharedEnergySource.swift */; };
+		A103AA080000000000000001 /* EnergySampling.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA080000000000000002 /* EnergySampling.swift */; };
 		A103AA010000000000000001 /* ReaderWorkQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA010000000000000002 /* ReaderWorkQueue.swift */; };
 		017822E24D054FF685503E7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9A9B25BD24F7DE2B00C3CCE6 /* Localizable.strings */; };
 		4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369463B2B7EA4AF0A895A9B6 /* Kit.swift */; };
@@ -540,6 +545,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A103AA0B0000000000000002 /* EnergySampler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EnergySampler.h; sourceTree = "<group>"; };
+		A103AA0A0000000000000002 /* EnergySampler.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EnergySampler.m; sourceTree = "<group>"; };
+		A103AA090000000000000002 /* SharedEnergySource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedEnergySource.swift; sourceTree = "<group>"; };
+		A103AA080000000000000002 /* EnergySampling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergySampling.swift; sourceTree = "<group>"; };
 		A103AA010000000000000002 /* ReaderWorkQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderWorkQueue.swift; sourceTree = "<group>"; };
 		0192A7ED2B017E190056F918 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		13BE56042D0E6963001C58EC /* en-AU */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -864,6 +873,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A103AA0C0000000000000001 /* libIOReport.tbd in Frameworks */,
 				5C4E8BC42B6EF65E00F148B6 /* libleveldb.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1316,6 +1326,10 @@
 				9A6EEBBD2685259500897371 /* Logger.swift */,
 				9A5A8446271895B700BC40A4 /* Reachability.swift */,
 				9A302613286A2A3B00B41D57 /* Repeater.swift */,
+				A103AA080000000000000002 /* EnergySampling.swift */,
+				A103AA0B0000000000000002 /* EnergySampler.h */,
+				A103AA0A0000000000000002 /* EnergySampler.m */,
+				A103AA090000000000000002 /* SharedEnergySource.swift */,
 				A103AA010000000000000002 /* ReaderWorkQueue.swift */,
 				5C4E8BC62B6EF98800F148B6 /* DB.swift */,
 			);
@@ -1442,6 +1456,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5C4E8BE92B71031A00F148B6 /* Kit.h in Headers */,
+				A103AA0B0000000000000001 /* EnergySampler.h in Headers */,
 				5C4E8BBF2B6EEEE800F148B6 /* db.h in Headers */,
 				5C4E8BB12B6EEEE800F148B6 /* filter_policy.h in Headers */,
 				5C4E8BBE2B6EEEE800F148B6 /* dumpfile.h in Headers */,
@@ -2282,6 +2297,9 @@
 				9A28477A2666AA5000EC1F6D /* window.swift in Sources */,
 				9A28475F2666AA2700EC1F6D /* LineChart.swift in Sources */,
 				9A302614286A2A3B00B41D57 /* Repeater.swift in Sources */,
+				A103AA080000000000000001 /* EnergySampling.swift in Sources */,
+				A103AA0A0000000000000001 /* EnergySampler.m in Sources */,
+				A103AA090000000000000001 /* SharedEnergySource.swift in Sources */,
 				A103AA010000000000000001 /* ReaderWorkQueue.swift in Sources */,
 				5C4E8BA12B6EEE8E00F148B6 /* lldb.m in Sources */,
 				9A28480E2666AB3000EC1F6D /* Updater.swift in Sources */,
