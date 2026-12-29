@@ -142,7 +142,7 @@ public class ProcessReader: Reader<[TopProcess]> {
             arguments = ["-l", "1", "-o", "mem", "-n", "\(self.numberOfProcesses)", "-stats", "pid,command,mem"]
         }
         
-        guard let output = processList(path: "/usr/bin/top", arguments: arguments) else { return }
+        guard let output = processList(path: "/usr/bin/top", arguments: arguments, timeout: 10) else { return }
         
         var processes: [TopProcess] = []
         output.enumerateLines { (line, _) in

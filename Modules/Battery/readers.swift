@@ -48,7 +48,7 @@ internal class UsageReader: Reader<Battery_Usage> {
             
             let watcher = Unmanaged<UsageReader>.fromOpaque(ctx).takeUnretainedValue()
             if watcher.active {
-                watcher.read()
+                watcher.requestRead()
             }
         }, context)?.takeRetainedValue() else {
             return
@@ -284,7 +284,7 @@ public class ProcessReader: Reader<[TopProcess]> {
             return
         }
         
-        guard let output = processList(path: "/usr/bin/top", arguments: ["-o", "power", "-l", "2", "-n", "\(self.numberOfProcesses)", "-stats", "pid,command,power"]) else { return }
+        guard let output = processList(path: "/usr/bin/top", arguments: ["-o", "power", "-l", "2", "-n", "\(self.numberOfProcesses)", "-stats", "pid,command,power"], timeout: 10) else { return }
         guard let header = output.range(of: "\nPID ", options: .backwards) else { return }
         
         var processes: [TopProcess] = []

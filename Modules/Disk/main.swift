@@ -277,15 +277,11 @@ public class Disk: Module {
         }
         
         self.settingsView.selectedDiskHandler = { [weak self] in
-            DispatchQueue.global(qos: .background).async {
-                self?.capacityReader?.read()
-            }
+            self?.capacityReader?.requestRead()
         }
         self.settingsView.callback = { [weak self] in
-            DispatchQueue.global(qos: .background).async {
-                self?.capacityReader?.read()
-                self?.smartReader?.read()
-            }
+            self?.capacityReader?.requestRead()
+            self?.smartReader?.requestRead()
         }
         self.settingsView.setInterval = { [weak self] value in
             self?.capacityReader?.setInterval(value)
@@ -296,9 +292,7 @@ public class Disk: Module {
         self.settingsView.callbackWhenUpdateNumberOfProcesses = { [weak self] in
             self?.popupView.numberOfProcessesUpdated()
             self?.previewView.numberOfProcessesUpdated()
-            DispatchQueue.global(qos: .background).async {
-                self?.processReader?.read()
-            }
+            self?.processReader?.requestRead()
         }
         
         self.setReaders([self.capacityReader, self.activityReader, self.processReader, self.smartReader])

@@ -414,9 +414,7 @@ public class ProcessReader: Reader<[TopProcess]> {
         let active = self.active
         super.start()
         if !active && self.active {
-            DispatchQueue.global(qos: .background).async { [weak self] in
-                self?.read()
-            }
+            self.requestRead()
         }
     }
     
@@ -452,7 +450,7 @@ public class ProcessReader: Reader<[TopProcess]> {
         guard let processes = self.usage.sample(clients, at: DispatchTime.now().uptimeNanoseconds, interval: self.interval ?? 1) else {
             if self.usage.timestamp != previousTimestamp {
                 DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                    self?.read()
+                    self?.requestRead()
                 }
             }
             return

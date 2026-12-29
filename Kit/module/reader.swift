@@ -75,6 +75,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
     private let module: ModuleType
     private var history: Bool
     private var repeatTask: Repeater?
+    private let readRequests = ReaderWorkQueue()
     private var locked: Bool = true
     private var initlizalized: Bool = false
     
@@ -137,6 +138,19 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
         }
     }
     
+    // Manual and timer reads share one background queue. Requests made while a read is running are merged into one.
+    public func requestRead() {
+        self.readRequests.request { [weak self] in self?.read() }
+    }
+    
+    private func requestActiveRead() {
+        guard self.active else { return }
+        self.readRequests.request { [weak self] in
+            guard let self, self.active else { return }
+            self.read()
+        }
+    }
+    
     open func read() {}
     open func setup() {}
     open func terminate() {}
@@ -168,9 +182,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
     
     open func start() {
         if (self.popup || self.preview || self.sleep) && self.locked {
-            DispatchQueue.global(qos: .background).async {
-                self.read()
-            }
+            self.requestRead()
             return
         }
         
@@ -184,7 +196,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
                 }
             } else if !self.initlizalized {
                 self.startNormalRepeater()
-                DispatchQueue.global(qos: .background).async { self.read() }
+                self.requestRead()
                 self.repeatTask?.start()
                 self.initlizalized = true
             } else {
@@ -199,6 +211,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
             self.repeatTask?.pause()
         }
         self.active = false
+        self.readRequests.cancelPending()
         self.historyQueue.sync { self.lastHistoryRead = nil }
     }
     
@@ -210,6 +223,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
             self.initlizalized = false
         }
         self.active = false
+        self.readRequests.cancelPending()
         self.historyQueue.sync { self.lastHistoryRead = nil }
     }
     
@@ -251,7 +265,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
         }
         
         self.repeatTask = Repeater(seconds: Int(interval)) { [weak self] in
-            self?.read()
+            self?.requestActiveRead()
         }
     }
     
@@ -267,9 +281,9 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
         self.alignQueue.asyncAfter(deadline: .now() + self.delayToNextSecondBoundary()) { [weak self] in
             guard let self, self.alignGeneration == generation, self.repeatTask == nil else { return }
             
-            DispatchQueue.global(qos: .background).async { self.read() }
+            self.requestRead()
             self.repeatTask = Repeater(seconds: Int(interval)) { [weak self] in
-                self?.read()
+                self?.requestActiveRead()
             }
             self.repeatTask?.start()
         }
