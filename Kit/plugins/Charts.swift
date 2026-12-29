@@ -247,23 +247,22 @@ public struct PreviewHistory {
 
 public final class LineChartData {
     private let lock = NSLock()
-    private var points: [DoubleValue?]
-    private var head: Int = 0
+    private var history: ChartHistoryBuffer<DoubleValue>
     
     public init(capacity: Int) {
-        self.points = Array(repeating: nil, count: max(capacity, 2))
+        self.history = ChartHistoryBuffer(capacity: capacity, timestamp: { $0.ts })
     }
     
     public var capacity: Int {
         self.lock.lock()
         defer { self.lock.unlock() }
-        return self.points.count
+        return self.history.capacity
     }
     
     public func snapshot() -> [DoubleValue?] {
         self.lock.lock()
         defer { self.lock.unlock() }
-        return self.orderedPointsLocked()
+        return self.history.orderedValues()
     }
     
     public func append(_ value: DoubleValue) {
@@ -275,86 +274,26 @@ public final class LineChartData {
         }
         self.lock.lock()
         defer { self.lock.unlock() }
-        let n = self.points.count
-        guard n > 0 else { return }
-        
-        if let stats = self.intervalStatsLocked() {
-            let gap = value.ts.timeIntervalSince(stats.lastTs)
-            if gap >= 2.0, gap > stats.typical * 1.5 {
-                let missing = min(Int((gap / stats.typical).rounded()) - 1, n - 1)
-                for _ in 0..<max(0, missing) {
-                    self.points[self.head] = nil
-                    self.head = (self.head + 1) % n
-                }
-            }
-        }
-        
-        self.points[self.head] = value
-        self.head = (self.head + 1) % n
+        self.history.append(value)
     }
     
     fileprivate func clear() {
         self.lock.lock()
         defer { self.lock.unlock() }
-        self.points = Array(repeating: nil, count: self.points.count)
-        self.head = 0
+        self.history = ChartHistoryBuffer(capacity: self.history.capacity, timestamp: { $0.ts })
     }
     
     public func resize(_ capacity: Int) {
-        let capacity = max(capacity, 2)
         self.lock.lock()
         defer { self.lock.unlock() }
-        guard self.points.count != capacity else { return }
-        let ordered = self.orderedPointsLocked()
-        if capacity < ordered.count {
-            self.points = Array(ordered.suffix(capacity))
-        } else {
-            self.points = Array(repeating: nil, count: capacity - ordered.count) + ordered
-        }
-        self.head = 0
+        self.history.resize(capacity)
     }
     
     public func setPoints(_ points: [DoubleValue]) {
         self.lock.lock()
         defer { self.lock.unlock() }
-        self.points = points.map { Optional($0) }
-        self.head = 0
+        self.history.replace(with: points)
     }
-    
-    private func orderedPointsLocked() -> [DoubleValue?] {
-        let n = self.points.count
-        guard n > 0 else { return [] }
-        var result: [DoubleValue?] = []
-        result.reserveCapacity(n)
-        for i in 0..<n {
-            result.append(self.points[(self.head + i) % n])
-        }
-        return result
-    }
-    
-    private func intervalStatsLocked() -> (lastTs: Date, typical: TimeInterval)? {
-        var deltas: [TimeInterval] = []
-        var prev: Date?
-        var lastTs: Date?
-        let n = self.points.count
-        for i in 0..<n {
-            let p = self.points[(self.head + i) % n]
-            if let p {
-                if let prev {
-                    let d = p.ts.timeIntervalSince(prev)
-                    if d > 0 { deltas.append(d) }
-                }
-                prev = p.ts
-                lastTs = p.ts
-            } else {
-                prev = nil
-            }
-        }
-        guard let lastTs, deltas.count >= 2 else { return nil }
-        deltas.sort()
-        return (lastTs, deltas[deltas.count / 2])
-    }
-    
 }
 
 public class LineChartView: ChartView {
