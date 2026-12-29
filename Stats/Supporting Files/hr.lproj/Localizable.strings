@@ -68,7 +68,6 @@
 "Cube" = "Kocka"; // gemma4:31b
 "Logarithmic" = "Logaritamski"; // gemma4:31b
 "Fixed scale" = "Fiksno"; // gemma4:31b
-"Cores" = "Jezgre"; // gemma4:31b
 "Core" = "Jezgra"; // gemma4:31b
 "Settings" = "Postavke"; // translategemma:4b
 "Name" = "Naziv"; // gemma4:31b
@@ -103,6 +102,9 @@
 "60 sec" = "60 sek"; // gemma4:31b
 "Eject" = "Izbaci"; // qwen3.8:27b
 "Enable" = "Omogući"; // qwen3.8:27b
+"History" = "Povijest"; // gpt-6
+"Search" = "Pretraži"; // gpt-6
+"No results" = "Nema rezultata"; // gpt-6
 
 // Setup
 "Stats Setup" = "Postavljanje programa Stats";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Nema dostupnih obavijesti u ovom modulu"; // gemma4:31b
 "Open Calendar" = "Otvori kalendar"; // gemma4:31b
 "Toggle the module" = "Prebaci modul"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Pretpregled nije dostupan dok je modul deaktiviran.";
 "Open System Stats" = "Otvori System Stats"; // gemma4:31b
 "Close module settings" = "Zatvori postavke modula"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Pauziraj Stats"; // gemma4:31b
 "Resume the Stats" = "Nastavi Stats"; // gemma4:31b
 "Combined modules" = "Kombinirani moduli"; // gemma4:31b
-"Show icon instead of widgets" = "Prikaži ikonu umjesto widgeta";
+"App icon" = "Ikona aplikacije";
+"Mini bars" = "Male trake";
+"Concentric rings" = "Koncentrični prstenovi";
+"Arc dial" = "Lučni pokazivač";
+"Menu bar" = "Traka izbornika";
+"Alternate details on click" = "Izmjenjuj detalje klikom";
+"Hold Option or Shift, or both." = "Držite Option ili Shift ili obje tipke.";
 "Combined details" = "Kombinirani detalji"; // gemma4:31b
 "Spacing" = "Razmak"; // translategemma:4b
 "Choose file" = "Odaberi datoteku"; // gemma4:31b
 "Stress tests" = "Stres-testovi"; // gemma4:31b
 "Keep the menubar items position" = "Zadrži poziciju stavki trake izbornika"; // qwen3.8:27b
+"Keep notifications after recovery" = "Zadrži obavijesti nakon povratka vrijednosti u normalu";
 
 // Dashboard
 "Serial number" = "Serijski broj";
@@ -207,6 +217,7 @@
 "Frame" = "Okvir";
 "Value" = "Vrijednost";
 "Colorize" = "Oboji";
+"Gradient fill" = "Gradijentna ispuna";
 "Colorize value" = "Oboji vrijednost";
 "Additional information" = "Dodatne informacije";
 "Base" = "Osnova";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Otvori postavke modula";
 "Update interval" = "Interval aktualiziranja";
+"Live" = "Uživo";
 "Usage history" = "Povijest korištenja";
 "Details" = "Detalji";
 "Top processes" = "Najaktivniji procesi";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "Korištenje procesora";
-"CPU temperature" = "Temperatura procesora";
-"CPU frequency" = "Frekvencija procesora";
 "System" = "Sustav";
 "User" = "Korisnik";
 "Idle" = "Bez aktivnosti";
@@ -317,22 +327,14 @@
 "GPU utilization" = "Korištenje grafičkog procesora";
 "Model" = "Model";
 "Status" = "Stanje";
-"Utilization" = "Korištenje";
-"Renderer utilization" = "Korištenje iscrtavača";
-"Renderer utilization history" = "Povijest iskorištenosti iscrtavača"; // qwen3.8:27b
-"Tiler utilization" = "Korištenje popločivanja";
-"Tiler utilization history" = "Povijest iskorištenosti tilera"; // qwen3.8:27b
 "GPU usage threshold" = "Prag korištenja grafičkog procesora";
 "GPU usage is" = "Korištenje grafičkog procesora je %0";
 "ANE utilization" = "Korištenje ANE"; // qwen3.8:27b
-"ANE utilization history" = "Povijest iskorištenosti ANE-a"; // qwen3.8:27b
-"FPS history" = "Povijest FPS-a"; // qwen3.8:27b
-"GPU utilization history" = "Povijest iskorištenosti GPU-a"; // qwen3.8:27b
+"Memory usage history" = "Povijest korištenja memorije";
 
 // RAM
 "Memory usage" = "Korištenje radne memorije";
 "Memory pressure" = "Opterećenje radne memorije";
-"Total" = "Ukupno";
 "Used" = "Korišteno";
 "App" = "Program";
 "Wired" = "Rezidentno";
@@ -426,6 +428,8 @@
 "Public IP" = "Javni IP";
 "Local IP" = "Lokalni IP";
 "Interface" = "Sučelje";
+"Up" = "Uključeno";
+"Down" = "Isključeno";
 "Physical address" = "Fizička adresa";
 "Refresh" = "Osvježi";
 "Network interface" = "Sučelje mreže";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Resetiraj korištenje podataka";
 "VPN mode" = "Modus virtualne privatne mreže (VPN)";
 "Standard" = "Standardni"; // qwen3.8:27b
+"Wi-Fi standard" = "Wi-Fi standard";
 "Security" = "Sigurnost";
 "Channel" = "Kanal";
 "Autodetection" = "Autodetekcija"; // gemma4:31b
 "Widget activation threshold" = "Prag aktivacije vidžeta"; // gemma4:31b
 "Internet connection" = "Internet veza"; // gemma4:31b
+"Online" = "Na mreži";
+"Offline" = "Izvan mreže";
 "Connectivity host" = "Host povezanosti"; // gemma4:31b
 "Leave empty to disable the check" = "Ostavite prazno kako biste onemogućili provjeru"; // gemma4:31b
 "Connectivity history" = "Povijest povezanosti"; // gemma4:31b
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Svakih 24 sata"; // gemma4:31b
 "Last reset" = "Posljednji reset prije %0"; // gemma4:31b
 "Latency" = "Latencija"; // translategemma:4b
+"Jitter" = "Varijacija kašnjenja";
 "Address" = "Adresa"; // translategemma:4b
 "WiFi network" = "WiFi mreža"; // gemma4:31b
 "Local IP changed" = "Lokalni IP se promijenio"; // translategemma:4b
@@ -464,6 +472,7 @@
 "Noise" = "Šum"; // qwen3.8:27b
 "Signal" = "Signal";
 "Speed" = "Brzina"; // qwen3.8:27b
+"Link speed" = "Brzina veze";
 "Network interface changed" = "Mrežno sučelje promijenjeno"; // qwen3.8:27b
 "WiFi network changed" = "WiFi mreža promijenjena"; // qwen3.8:27b
 "This will be visible in the text widget" = "Ovo će biti vidljivo u tekstualnom widgetu"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Prag Bluetootha"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Satovi";
 "Time zone" = "Vremenska zona"; // translategemma:4b
 "Local" = "Lokalno"; // gemma4:31b
 "Calendar" = "Kalendar"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "Identifikator"; // qwen3.8:27b
 "Plan" = "Plan";
 "Monitoring" = "Praćenje"; // qwen3.8:27b
+"Modules" = "Moduli";
 "Control" = "Upravljanje"; // qwen3.8:27b
 "Update" = "Ažuriraj"; // qwen3.8:27b
 "Sign in" = "Prijava"; // qwen3.8:27b

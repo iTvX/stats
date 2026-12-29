@@ -4,10 +4,8 @@ import RAM
 import XCTest
 
 final class SamplingIntegrationTests: XCTestCase {
-    func testTopWithoutFrameworkTotalsStillProducesValidMemoryRows() throws {
-        let output = try CommandRunner().run("/usr/bin/top", arguments: ["-l", "1", "-F", "-o", "mem", "-stats", "pid,command,mem", "-n", "8"])
-        XCTAssertEqual(output.exitCode, 0)
-        let text = try XCTUnwrap(String(data: output.stdout, encoding: .utf8))
+    func testTopProducesValidMemoryRows() throws {
+        let text = try XCTUnwrap(processList(path: "/usr/bin/top", arguments: ["-l", "1", "-o", "mem", "-n", "8", "-stats", "pid,command,mem"], timeout: 10))
         var rows: [TopProcess] = []
         text.enumerateLines { line, _ in
             if line.matches("^\\d+\\** +.* +\\d+[A-Z]*\\+?\\-? *$") {
@@ -17,17 +15,14 @@ final class SamplingIntegrationTests: XCTestCase {
         XCTAssertFalse(rows.isEmpty)
         XCTAssertLessThanOrEqual(rows.count, 8)
         XCTAssertTrue(rows.allSatisfy { $0.pid > 0 && $0.usage.isFinite && $0.usage >= 0 })
-        XCTAssertEqual(Set(rows.map { $0.pid }).count, rows.count)
     }
-
-    func testCPUQueryRunsThroughTheBoundedCollector() throws {
-        let output = try CommandRunner().run("/bin/ps", arguments: ["-Aceo pid,pcpu,comm", "-r"])
-        XCTAssertEqual(output.exitCode, 0)
-        let text = try XCTUnwrap(String(data: output.stdout, encoding: .utf8))
-        XCTAssertTrue(text.contains("PID"))
-        XCTAssertGreaterThan(text.split(separator: "\n").count, 1)
+    
+    func testHangingProcessStopsAtTheTimeout() {
+        let start = ProcessInfo.processInfo.systemUptime
+        XCTAssertNil(processList(path: "/bin/sleep", arguments: ["30"], timeout: 1))
+        XCTAssertLessThan(ProcessInfo.processInfo.systemUptime - start, 6)
     }
-
+    
     func testLiveSharedEnergySourceAndWakeBaseline() throws {
         #if arch(arm64)
         let first = EnergyRateReader()

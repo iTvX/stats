@@ -26,10 +26,6 @@ class ApplicationSettings: NSStackView {
         get { Store.shared.bool(key: "CombinedModules", defaultValue: false) }
         set { Store.shared.set(key: "CombinedModules", value: newValue) }
     }
-    private var combinedModulesIcon: Bool {
-        get { Store.shared.bool(key: "CombinedModules_icon", defaultValue: false) }
-        set { Store.shared.set(key: "CombinedModules_icon", value: newValue) }
-    }
     private var combinedModulesSpacing: String {
         get { Store.shared.string(key: "CombinedModules_spacing", defaultValue: "none") }
         set { Store.shared.set(key: "CombinedModules_spacing", value: newValue) }
@@ -41,6 +37,14 @@ class ApplicationSettings: NSStackView {
     private var combinedModulesPopup: Bool {
         get { Store.shared.bool(key: "CombinedModules_popup", defaultValue: true) }
         set { Store.shared.set(key: "CombinedModules_popup", value: newValue) }
+    }
+    private var combinedModulesAlternateDetails: Bool {
+        get { Store.shared.bool(key: "CombinedModules_alternateDetails", defaultValue: true) }
+        set { Store.shared.set(key: "CombinedModules_alternateDetails", value: newValue) }
+    }
+    private var combinedModulesModifierKeys: [UInt16] {
+        get { Store.shared.array(key: "CombinedModules_modifierKeys", defaultValue: [58]) as? [UInt16] ?? [58] }
+        set { Store.shared.set(key: "CombinedModules_modifierKeys", value: newValue) }
     }
     
     private var systemWidgetsUpdatesState: Bool {
@@ -57,6 +61,11 @@ class ApplicationSettings: NSStackView {
     private var keepMenuBarPosition: Bool {
         get { Store.shared.bool(key: "keep_menubar_positions", defaultValue: false) }
         set { Store.shared.set(key: "keep_menubar_positions", value: newValue) }
+    }
+    
+    private var keepNotifications: Bool {
+        get { Store.shared.bool(key: "keep_notifications", defaultValue: false) }
+        set { Store.shared.set(key: "keep_notifications", value: newValue) }
     }
     
     private var updateSelector: NSPopUpButton?
@@ -98,125 +107,138 @@ class ApplicationSettings: NSStackView {
         
         scrollView.stackView.addArrangedSubview(self.informationView())
         
-        self.updateSelector = selectView(
+        self.updateSelector = self.selectView(
             action: #selector(self.toggleUpdateInterval),
             items: AppUpdateIntervals,
             selected: self.updateIntervalValue
         )
-        self.startAtLoginBtn = switchView(
+        self.startAtLoginBtn = self.switchView(
             action: #selector(self.toggleLaunchAtLogin),
             state: LaunchAtLogin.isEnabled
         )
         
         scrollView.stackView.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Check for updates"), component: self.updateSelector!),
-            PreferencesRow(localizedString("Temperature"), component: selectView(
+            PreferencesRow(localizedString("Temperature"), component: self.selectView(
                 action: #selector(self.toggleTemperatureUnits),
                 items: TemperatureUnits,
                 selected: self.temperatureUnitsValue
             )),
-            PreferencesRow(localizedString("Show icon in dock"), component: switchView(
+            PreferencesRow(localizedString("Show icon in dock"), component: self.switchView(
                 action: #selector(self.toggleDock),
                 state: Store.shared.bool(key: "dockIcon", defaultValue: false)
             )),
             PreferencesRow(localizedString("Start at login"), component: self.startAtLoginBtn!),
-            PreferencesRow(localizedString("Keep the menubar items position"), component: switchView(
+            PreferencesRow(localizedString("Keep the menubar items position"), component: self.switchView(
                 action: #selector(self.toggleMenuBarPosition),
                 state: self.keepMenuBarPosition
             )),
-            PreferencesRow("macOS widgets", component: switchView(
+            PreferencesRow(localizedString("Keep notifications after recovery"), component: self.switchView(
+                action: #selector(self.toggleKeepNotifications),
+                state: self.keepNotifications
+            )),
+            PreferencesRow("macOS widgets", component: self.switchView(
                 action: #selector(self.toggleSystemWidgetsUpdatesState),
                 state: self.systemWidgetsUpdatesState
             ))
         ]))
         
         self.combinedModulesView = PreferencesSection([
-            PreferencesRow(localizedString("Combined modules"), component: switchView(
+            PreferencesRow(localizedString("Combined modules"), component: self.switchView(
                 action: #selector(self.toggleCombinedModules),
                 state: self.combinedModulesState
             )),
-            PreferencesRow(localizedString("Show icon instead of widgets"), component: switchView(
-                action: #selector(self.toggleCombinedModulesIcon),
-                state: self.combinedModulesIcon
+            PreferencesRow(localizedString("Menu bar"), component: self.selectView(
+                action: #selector(self.toggleCombinedModulesWidget),
+                items: CombinedModulesWidget.all,
+                selected: CombinedModulesWidget.current.rawValue
             )),
             PreferencesRow(component: self.moduleSelector),
-            PreferencesRow(localizedString("Spacing"), component: selectView(
+            PreferencesRow(localizedString("Spacing"), component: self.selectView(
                 action: #selector(self.toggleCombinedModulesSpacing),
                 items: CombinedModulesSpacings,
                 selected: self.combinedModulesSpacing
             )),
-            PreferencesRow(localizedString("Separator"), component: switchView(
+            PreferencesRow(localizedString("Separator"), component: self.switchView(
                 action: #selector(self.toggleCombinedModulesSeparator),
                 state: self.combinedModulesSeparator
             )),
-            PreferencesRow(localizedString("Combined details"), component: switchView(
+            PreferencesRow(localizedString("Combined details"), component: self.switchView(
                 action: #selector(self.toggleCombinedModulesPopup),
                 state: self.combinedModulesPopup
+            )),
+            PreferencesRow(localizedString("Alternate details on click"), component: self.switchView(
+                action: #selector(self.toggleCombinedModulesAlternateDetails),
+                state: self.combinedModulesAlternateDetails
+            )),
+            PreferencesRow(localizedString("Keyboard shortcut"), localizedString("Hold Option or Shift, or both."), component: KeyboardShartcutView(
+                callback: self.setCombinedModulesModifierKeys,
+                value: self.combinedModulesModifierKeys,
+                modifierKeys: [58, 60]
             ))
         ])
         scrollView.stackView.addArrangedSubview(self.combinedModulesView!)
         self.updateCombinedModulesSettings()
         
-        self.remoteControlBtn = switchView(
+        self.remoteControlBtn = self.switchView(
             action: #selector(self.toggleRemoteControlState),
             state: SystemStats.shared.control
         )
-        self.remoteUpdatesBtn = switchView(
+        self.remoteUpdatesBtn = self.switchView(
             action: #selector(self.toggleRemoteUpdateState),
             state: SystemStats.shared.update
         )
-        self.planField = textView(SystemStats.shared.plan?.rawValue.capitalized ?? "Free")
+        self.planField = self.textView(SystemStats.shared.plan?.rawValue.capitalized ?? "Free")
         self.remoteView = PreferencesSection(title: "System Stats", [
-            PreferencesRow(localizedString("Authorization"), component: buttonView(#selector(self.loginToRemote), text: localizedString("Sign in"))),
-            PreferencesRow(localizedString("Identificator"), component: textView(SystemStats.shared.id.uuidString)),
+            PreferencesRow(localizedString("Authorization"), component: self.buttonView(#selector(self.loginToRemote), text: localizedString("Sign in"))),
+            PreferencesRow(localizedString("Identificator"), component: self.textView(SystemStats.shared.id.uuidString)),
             PreferencesRow(localizedString("Plan"), component: self.planField!),
-            PreferencesRow(localizedString("Monitoring"), component: switchView(
+            PreferencesRow(localizedString("Monitoring"), component: self.switchView(
                 action: #selector(self.toggleRemoteMonitoringState),
                 state: SystemStats.shared.monitoring
             )),
+            PreferencesRow(id: "monitoring_modules", component: self.buttonView(
+                #selector(self.selectRemoteMonitoringModules), text: localizedString("Modules")
+            )),
             PreferencesRow(localizedString("Control"), component: self.remoteControlBtn!),
             PreferencesRow(localizedString("Update"), component: self.remoteUpdatesBtn!),
-            PreferencesRow(component: buttonView(#selector(self.logoutFromRemote), text: localizedString("Sign out"))),
-            PreferencesRow(component: buttonView(#selector(self.deregisterFromRemote), text: localizedString("Deregister")))
+            PreferencesRow(component: self.buttonView(#selector(self.logoutFromRemote), text: localizedString("Sign out"))),
+            PreferencesRow(component: self.buttonView(#selector(self.deregisterFromRemote), text: localizedString("Deregister")))
         ])
         scrollView.stackView.addArrangedSubview(self.remoteView!)
-        self.remoteView?.setRowVisibility(1, newState: false)
-        self.remoteView?.setRowVisibility(2, newState: false)
-        self.remoteView?.setRowVisibility(3, newState: false)
-        self.remoteView?.setRowVisibility(4, newState: false)
-        self.remoteView?.setRowVisibility(5, newState: false)
-        self.remoteView?.setRowVisibility(6, newState: false)
-        self.remoteView?.setRowVisibility(7, newState: false)
+        for row in 1...8 {
+            self.remoteView?.setRowVisibility(row, newState: false)
+        }
         
         scrollView.stackView.addArrangedSubview(PreferencesSection(title: localizedString("Settings"), [
             PreferencesRow(
                 localizedString("Export settings"),
-                component: buttonView(#selector(self.exportSettings), text: localizedString("Save"))
+                component: self.buttonView(#selector(self.exportSettings), text: localizedString("Save"))
             ),
             PreferencesRow(
                 localizedString("Import settings"),
-                component: buttonView(#selector(self.importSettings), text: localizedString("Choose file"))
+                component: self.buttonView(#selector(self.importSettings), text: localizedString("Choose file"))
             ),
             PreferencesRow(
                 localizedString("Reset settings"),
-                component: buttonView(#selector(self.resetSettings), text: localizedString("Reset"))
+                component: self.buttonView(#selector(self.resetSettings), text: localizedString("Reset"))
             )
         ]))
         
         self.fanHelperView = PreferencesSection([
             PreferencesRow(
                 localizedString("Uninstall fan helper"),
-                component: buttonView(#selector(self.uninstallHelper(_:)), text: localizedString("Uninstall"))
+                component: self.buttonView(#selector(self.uninstallHelper(_:)), text: localizedString("Uninstall"))
             )
         ])
         scrollView.stackView.addArrangedSubview(self.fanHelperView!)
         
         self.addArrangedSubview(scrollView)
         
-        let CPUeButton = buttonView(#selector(self.toggleCPUeStressTest), text: localizedString("Run"))
-        let CPUpButton = buttonView(#selector(self.toggleCPUpStressTest), text: localizedString("Run"))
-        let CPUsButton = buttonView(#selector(self.toggleCPUsStressTest), text: localizedString("Run"))
-        let GPUButton = buttonView(#selector(self.toggleGPUStressTest), text: localizedString("Run"))
+        let CPUeButton = self.buttonView(#selector(self.toggleCPUeStressTest), text: localizedString("Run"))
+        let CPUpButton = self.buttonView(#selector(self.toggleCPUpStressTest), text: localizedString("Run"))
+        let CPUsButton = self.buttonView(#selector(self.toggleCPUsStressTest), text: localizedString("Run"))
+        let GPUButton = self.buttonView(#selector(self.toggleGPUStressTest), text: localizedString("Run"))
         
         self.CPUeButton = CPUeButton
         self.CPUpButton = CPUpButton
@@ -252,6 +274,7 @@ class ApplicationSettings: NSStackView {
     
     deinit {
         NotificationCenter.default.removeObserver(self, name: .fanHelperState, object: nil)
+        NotificationCenter.default.removeObserver(self, name: .remoteState, object: nil)
     }
     
     internal func viewWillAppear() {
@@ -287,7 +310,7 @@ class ApplicationSettings: NSStackView {
         container.yPlacement = .center
         container.xPlacement = .center
         
-        let iconView: NSImageView = NSImageView(image: NSImage(named: NSImage.Name("AppIcon"))!)
+        let iconView: NSImageView = NSImageView(image: NSImage(named: NSImage.Name("Stats"))!)
         
         let statsName: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: 22))
         statsName.alignment = .center
@@ -364,8 +387,7 @@ class ApplicationSettings: NSStackView {
     @objc private func toggleDock(_ sender: NSButton) {
         let state = sender.state
         Store.shared.set(key: "dockIcon", value: state == NSControl.StateValue.on)
-        let dockIconStatus = state == NSControl.StateValue.on ? NSApplication.ActivationPolicy.regular : NSApplication.ActivationPolicy.accessory
-        NSApp.setActivationPolicy(dockIconStatus)
+        NSApp.updateWindows()
         if state == .off {
             NSApplication.shared.activate(ignoringOtherApps: true)
         }
@@ -386,13 +408,16 @@ class ApplicationSettings: NSStackView {
     
     private func updateCombinedModulesSettings() {
         self.combinedModulesView?.setRowVisibility(1, newState: self.combinedModulesState)
-        for row in 2...5 {
-            self.combinedModulesView?.setRowVisibility(row, newState: self.combinedModulesState && !self.combinedModulesIcon)
+        self.combinedModulesView?.setRowVisibility(2, newState: self.combinedModulesState && CombinedModulesWidget.current != .icon)
+        for row in 3...6 {
+            self.combinedModulesView?.setRowVisibility(row, newState: self.combinedModulesState && CombinedModulesWidget.current == .widgets)
         }
+        self.combinedModulesView?.setRowVisibility(7, newState: self.combinedModulesState && CombinedModulesWidget.current == .widgets && self.combinedModulesAlternateDetails)
     }
     
-    @objc private func toggleCombinedModulesIcon(_ sender: NSButton) {
-        self.combinedModulesIcon = sender.state == NSControl.StateValue.on
+    @objc private func toggleCombinedModulesWidget(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let widget = CombinedModulesWidget(rawValue: key) else { return }
+        CombinedModulesWidget.current = widget
         self.updateCombinedModulesSettings()
         NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
     }
@@ -413,8 +438,21 @@ class ApplicationSettings: NSStackView {
         NotificationCenter.default.post(name: .combinedModulesPopup, object: nil, userInfo: nil)
     }
     
+    @objc private func toggleCombinedModulesAlternateDetails(_ sender: NSButton) {
+        self.combinedModulesAlternateDetails = sender.state == NSControl.StateValue.on
+        self.updateCombinedModulesSettings()
+    }
+    
+    private func setCombinedModulesModifierKeys(_ binding: [UInt16]) {
+        self.combinedModulesModifierKeys = binding
+    }
+    
     @objc private func toggleMenuBarPosition(_ sender: NSButton) {
         self.keepMenuBarPosition = sender.state == NSControl.StateValue.on
+    }
+    
+    @objc private func toggleKeepNotifications(_ sender: NSSwitch) {
+        self.keepNotifications = sender.state == NSControl.StateValue.on
     }
     
     @objc private func importSettings() {
@@ -529,6 +567,34 @@ class ApplicationSettings: NSStackView {
     
     @objc private func toggleRemoteMonitoringState(_ sender: NSButton) {
         SystemStats.shared.monitoring = sender.state == NSControl.StateValue.on
+        self.remoteView?.setRowVisibility("monitoring_modules", newState: SystemStats.shared.monitoring)
+    }
+    @objc private func selectRemoteMonitoringModules(_ sender: NSButton) {
+        let supported = [ModuleType.CPU, .GPU, .RAM, .disk, .sensors, .network, .battery].map { $0.stringValue }
+        let list = modules.filter { $0.available && $0.enabled && supported.contains($0.name) }
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        
+        list.forEach { module in
+            let item = NSMenuItem(title: localizedString(module.name), action: #selector(self.toggleRemoteMonitoringModule), keyEquivalent: "")
+            item.target = self
+            item.representedObject = module.name
+            item.state = SystemStats.shared.isMonitoringEnabled(for: module.name) ? .on : .off
+            menu.addItem(item)
+        }
+        if list.isEmpty {
+            let item = NSMenuItem(title: localizedString("None"), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height), in: sender)
+    }
+    @objc private func toggleRemoteMonitoringModule(_ sender: NSMenuItem) {
+        guard let module = sender.representedObject as? String else { return }
+        let enabled = sender.state != .on
+        SystemStats.shared.setMonitoring(enabled, for: module)
+        sender.state = enabled ? .on : .off
     }
     @objc private func toggleRemoteControlState(_ sender: NSButton) {
         if sender.state == .on {
@@ -580,25 +646,11 @@ class ApplicationSettings: NSStackView {
     
     private func setRemoteSettings(_ auth: Bool) {
         DispatchQueue.main.async {
-            if auth {
-                self.remoteView?.setRowVisibility(1, newState: true)
-                self.remoteView?.setRowVisibility(2, newState: true)
-                self.remoteView?.setRowVisibility(3, newState: true)
-                self.remoteView?.setRowVisibility(4, newState: true)
-                self.remoteView?.setRowVisibility(5, newState: true)
-                self.remoteView?.setRowVisibility(6, newState: true)
-                self.remoteView?.setRowVisibility(7, newState: true)
-                self.remoteView?.setRowVisibility(0, newState: false)
-            } else {
-                self.remoteView?.setRowVisibility(0, newState: true)
-                self.remoteView?.setRowVisibility(1, newState: false)
-                self.remoteView?.setRowVisibility(2, newState: false)
-                self.remoteView?.setRowVisibility(3, newState: false)
-                self.remoteView?.setRowVisibility(4, newState: false)
-                self.remoteView?.setRowVisibility(5, newState: false)
-                self.remoteView?.setRowVisibility(6, newState: false)
-                self.remoteView?.setRowVisibility(7, newState: false)
+            for row in 1...8 {
+                self.remoteView?.setRowVisibility(row, newState: auth)
             }
+            self.remoteView?.setRowVisibility(0, newState: !auth)
+            self.remoteView?.setRowVisibility("monitoring_modules", newState: auth && SystemStats.shared.monitoring)
         }
     }
     
@@ -655,7 +707,7 @@ private class ModuleSelectorView: NSStackView {
     }
     
     override func mouseDown(with event: NSEvent) {
-        let location = convert(event.locationInWindow, from: nil)
+        let location = self.convert(event.locationInWindow, from: nil)
         guard let targetIdx = self.views.firstIndex(where: { $0.hitTest(location) != nil }),
               let window = self.window, self.views[targetIdx].identifier != nil else {
             super.mouseDragged(with: event)
@@ -680,7 +732,7 @@ private class ModuleSelectorView: NSStackView {
         var newIdx = -1
         let originCenter = view.frame.midX
         let originX = view.frame.origin.x
-        let p0 = convert(event.locationInWindow, from: nil).x
+        let p0 = self.convert(event.locationInWindow, from: nil).x
         
         window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp], timeout: 1e6, mode: .eventTracking) { event, stop in
             guard let event = event else {

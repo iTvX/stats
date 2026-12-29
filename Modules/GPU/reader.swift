@@ -44,10 +44,10 @@ internal class InfoReader: Reader<GPUs> {
     private var gpus: GPUs = GPUs()
     private var displays: [gpu_s] = []
     private var devices: [device] = []
-
+    
     private let energyReader = EnergyRateReader()
     private var aneMaxPower: Double = 8.0
-
+    
     private var framesChannels: CFMutableDictionary? = nil
     private var framesSubscription: IOReportSubscriptionRef? = nil
     private var previousFramesCount: Int64 = 0
@@ -96,7 +96,7 @@ internal class InfoReader: Reader<GPUs> {
     }
     
     public override func read() {
-        // Keep discovery fresh for device changes; copy only the properties used below.
+        // every property used below must be listed here
         guard let accelerators = fetchIOService(kIOAcceleratorClassName, properties: [
             "IOClass", "IOPCIMatch", "IOPCIPrimaryMatch", "PerformanceStatistics", "AGCInfo", "Removable"
         ]) else {
@@ -118,7 +118,6 @@ internal class InfoReader: Reader<GPUs> {
             var id: String = ""
             var vendor: String? = nil
             var model: String = ""
-            var cores: Int? = nil
             let accMatch = (accelerator["IOPCIMatch"] as? String ?? accelerator["IOPCIPrimaryMatch"] as? String ?? "").lowercased()
             
             for (i, device) in devices.enumerated() {
@@ -135,13 +134,10 @@ internal class InfoReader: Reader<GPUs> {
             var predictModel = ""
             var type: GPU_types = .unknown
             
-            let utilization: Int? = stats["Device Utilization %"] as? Int ?? stats["GPU Activity(%)"] as? Int ?? nil
-            let renderUtilization: Int? = stats["Renderer Utilization %"] as? Int ?? nil
-            let tilerUtilization: Int? = stats["Tiler Utilization %"] as? Int ?? nil
-            var temperature: Int? = stats["Temperature(C)"] as? Int ?? nil
-            let fanSpeed: Int? = stats["Fan Speed(%)"] as? Int ?? nil
-            let coreClock: Int? = stats["Core Clock(MHz)"] as? Int ?? nil
-            let memoryClock: Int? = stats["Memory Clock(MHz)"] as? Int ?? nil
+            let utilization: Int? = stats["Device Utilization %"] as? Int ?? stats["GPU Activity(%)"] as? Int
+            let renderUtilization: Int? = stats["Renderer Utilization %"] as? Int
+            let tilerUtilization: Int? = stats["Tiler Utilization %"] as? Int
+            let memory = stats["In use system memory"] as? Int
             
             if ioClass == "nvaccelerator" || ioClass.contains("nvidia") { // nvidia
                 predictModel = "Nvidia Graphics"
@@ -149,29 +145,14 @@ internal class InfoReader: Reader<GPUs> {
             } else if ioClass.contains("amd") { // amd
                 predictModel = "AMD Graphics"
                 type = .discrete
-                
-                if temperature == nil || temperature == 0 {
-                    if let tmp = SMC.shared.getValue("TGDD"), tmp != 128 {
-                        temperature = Int(tmp)
-                    }
-                }
             } else if ioClass.contains("intel") { // intel
                 predictModel = "Intel Graphics"
                 type = .integrated
-                
-                if temperature == nil || temperature == 0 {
-                    if let tmp = SMC.shared.getValue("TCGC"), tmp != 128 {
-                        temperature = Int(tmp)
-                    }
-                }
             } else if ioClass.contains("agx") { // apple
                 predictModel = stats["model"] as? String ?? "Apple Graphics"
                 if let display = self.displays.first(where: { $0.vendor == "sppci_vendor_Apple" }) {
                     if let name = display.name {
                         predictModel = name
-                    }
-                    if let num = display.cores {
-                        cores = num
                     }
                 }
                 type = .integrated
@@ -183,22 +164,20 @@ internal class InfoReader: Reader<GPUs> {
             if type == .discrete, (accelerator["Removable"] as? NSNumber)?.boolValue == true {
                 type = .external
             }
-
-            if model == "" {
+            
+            if model.isEmpty {
                 model = predictModel
             }
             if let v = vendor {
                 model = model.removedRegexMatches(pattern: v, replaceWith: "").trimmingCharacters(in: .whitespacesAndNewlines)
             }
             
-            if self.gpus.list.first(where: { $0.id == id }) == nil {
+            if !self.gpus.list.contains(where: { $0.id == id }) {
                 self.gpus.list.append(GPU_Info(
                     id: id,
                     type: type.rawValue,
                     IOClass: IOClass,
-                    vendor: vendor,
-                    model: model,
-                    cores: cores
+                    model: model
                 ))
             }
             guard let idx = self.gpus.list.firstIndex(where: { $0.id == id }) else {
@@ -227,17 +206,9 @@ internal class InfoReader: Reader<GPUs> {
                 }
                 self.gpus.list[idx].tilerUtilization = Double(value)/100
             }
-            if let value = temperature {
-                self.gpus.list[idx].temperature = Double(value)
-            }
-            if let value = fanSpeed {
-                self.gpus.list[idx].fanSpeed = value
-            }
-            if let value = coreClock {
-                self.gpus.list[idx].coreClock = value
-            }
-            if let value = memoryClock {
-                self.gpus.list[idx].memoryClock = value
+            if let value = memory {
+                self.gpus.list[idx].memory = Double(value)
+                self.gpus.list[idx].memoryLimit = Double(sysctlByName("iogpu.wired_limit_mb"))
             }
         }
         
@@ -318,13 +289,178 @@ internal class InfoReader: Reader<GPUs> {
         super.pause()
         self.energyReader.reset()
     }
-
+    
     public override func stop() {
         super.stop()
         self.energyReader.reset()
     }
-
+    
     private func readANEPower() -> Double? {
         self.energyReader.read()?.aneTotal
+    }
+}
+
+public class ProcessReader: Reader<[TopProcess]> {
+    internal struct Client {
+        let pid: Int
+        let name: String
+        let gpuTime: UInt64
+        let queues: Int
+    }
+    
+    internal struct Usage {
+        private var clients: [UInt64: Client] = [:]
+        private(set) var timestamp: UInt64? = nil
+        
+        mutating func sample(_ clients: [UInt64: Client], at timestamp: UInt64, interval: Double) -> [TopProcess]? {
+            guard let previousTimestamp = self.timestamp, timestamp > previousTimestamp,
+                  Double(timestamp - previousTimestamp) / 1e9 <= max(interval, 1) * 3 else {
+                self.clients = clients
+                self.timestamp = timestamp
+                return nil
+            }
+            let elapsed = timestamp - previousTimestamp
+            guard elapsed >= 250_000_000 else { return nil }
+            defer {
+                self.clients = clients
+                self.timestamp = timestamp
+            }
+            
+            var processes: [Int: TopProcess] = [:]
+            for (id, client) in clients {
+                // Client and queue count changes or reset counters need a fresh baseline.
+                guard let previous = self.clients[id], previous.pid == client.pid,
+                      previous.queues == client.queues, client.gpuTime >= previous.gpuTime else { continue }
+                let usage = Double(client.gpuTime - previous.gpuTime) / Double(elapsed) * 100
+                if processes[client.pid] == nil {
+                    processes[client.pid] = TopProcess(pid: client.pid, name: client.name, usage: 0)
+                }
+                processes[client.pid]?.usage += usage
+            }
+            
+            return processes.values.sorted {
+                $0.usage != $1.usage ? $0.usage > $1.usage : $0.pid < $1.pid
+            }
+        }
+    }
+    
+    private let title: String = "GPU"
+    private let readLock = NSLock()
+    private var usage = Usage()
+    
+    private var numberOfProcesses: Int {
+        Store.shared.int(key: "\(self.title)_processes", defaultValue: 8)
+    }
+    
+    public override func setup() {
+        self.popup = true
+        self.preview = true
+        self.setInterval(Store.shared.int(key: "\(self.title)_updateTopInterval", defaultValue: 1))
+    }
+    
+    public override func start() {
+        let active = self.active
+        super.start()
+        if !active && self.active {
+            self.requestRead()
+        }
+    }
+    
+    public override func pause() {
+        super.pause()
+        self.reset()
+    }
+    
+    public override func stop() {
+        super.stop()
+        self.reset()
+    }
+    
+    private func reset() {
+        self.readLock.lock()
+        defer { self.readLock.unlock() }
+        self.usage = Usage()
+    }
+    
+    public override func read() {
+        self.readLock.lock()
+        defer { self.readLock.unlock() }
+        guard self.active else { return }
+        
+        let limit = self.numberOfProcesses
+        guard limit > 0 else {
+            self.usage = Usage()
+            self.callback([])
+            return
+        }
+        guard let clients = Self.readClients() else { return }
+        let previousTimestamp = self.usage.timestamp
+        guard let processes = self.usage.sample(clients, at: DispatchTime.now().uptimeNanoseconds, interval: self.interval ?? 1) else {
+            if self.usage.timestamp != previousTimestamp {
+                DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                    self?.requestRead()
+                }
+            }
+            return
+        }
+        
+        self.callback(processes.prefix(limit).map { process in
+            var process = process
+            if let app = NSRunningApplication(processIdentifier: pid_t(process.pid)), let name = app.localizedName {
+                process.name = name
+            } else {
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                let length = proc_pidpath(pid_t(process.pid), &buffer, UInt32(buffer.count))
+                if length > 0, let path = String(bytes: buffer.prefix(Int(length)), encoding: .utf8) {
+                    process.name = URL(fileURLWithPath: path).lastPathComponent
+                }
+            }
+            return process
+        })
+    }
+    
+    internal static func readClients() -> [UInt64: Client]? {
+        var iterator: io_iterator_t = io_iterator_t()
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching(kIOAcceleratorClassName), &iterator) == kIOReturnSuccess else { return nil }
+        defer { IOObjectRelease(iterator) }
+        
+        var clients: [UInt64: Client] = [:]
+        var accelerator = IOIteratorNext(iterator)
+        while accelerator != 0 {
+            let service = accelerator
+            defer { IOObjectRelease(service) }
+            var children: io_iterator_t = io_iterator_t()
+            guard IORegistryEntryGetChildIterator(accelerator, kIOServicePlane, &children) == kIOReturnSuccess else { return nil }
+            defer { IOObjectRelease(children) }
+            
+            var child = IOIteratorNext(children)
+            while child != 0 {
+                var properties: Unmanaged<CFMutableDictionary>?
+                var id: UInt64 = 0
+                if IORegistryEntryGetRegistryEntryID(child, &id) == kIOReturnSuccess,
+                   IORegistryEntryCreateCFProperties(child, &properties, kCFAllocatorDefault, 0) == kIOReturnSuccess,
+                   let properties = properties?.takeRetainedValue() as? [String: Any], let client = Self.parseClient(properties) {
+                    clients[id] = client
+                }
+                IOObjectRelease(child)
+                child = IOIteratorNext(children)
+            }
+            guard IOIteratorIsValid(children) != 0 else { return nil }
+            accelerator = IOIteratorNext(iterator)
+        }
+        guard IOIteratorIsValid(iterator) != 0 else { return nil }
+        return clients
+    }
+    
+    internal static func parseClient(_ properties: [String: Any]) -> Client? {
+        guard let creator = properties["IOUserClientCreator"] as? String, creator.hasPrefix("pid "),
+              let queues = properties["AppUsage"] as? [[String: Any]] else { return nil }
+        let parts = creator.dropFirst(4).split(separator: ",", maxSplits: 1)
+        guard let first = parts.first, let pid = Int(first.trimmingCharacters(in: .whitespaces)), pid > 0 else { return nil }
+        let times = queues.compactMap { ($0["accumulatedGPUTime"] as? NSNumber)?.uint64Value }
+        guard !times.isEmpty else { return nil }
+        
+        let name = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : "\(pid)"
+        return Client(pid: pid, name: name, gpuTime: times.reduce(0, +), queues: times.count)
     }
 }

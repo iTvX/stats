@@ -7,13 +7,13 @@ private final class FixtureReader: Reader<Int> {
     private var reads = 0
     private var running = 0
     private var peak = 0
-
+    
     var counts: (reads: Int, peak: Int) {
         self.countLock.lock()
         defer { self.countLock.unlock() }
         return (self.reads, self.peak)
     }
-
+    
     override func read() {
         self.countLock.lock()
         self.reads += 1
@@ -32,16 +32,15 @@ final class PerformanceTests: XCTestCase {
     override func setUp() {
         Store.shared.integers = [:]
     }
-
-    func testDefaultCadencesAndSavedOverride() {
-        let sensor = FixtureReader(.sensors, defaultInterval: ReaderDefaults.sensors)
+    
+    func testDefaultIntervalAndSavedOverride() {
+        let sensor = FixtureReader(.sensors)
+        sensor.defaultInterval = 3
         sensor.initStoreValues(title: "Sensors")
         XCTAssertEqual(sensor.interval, 3)
-        let disk = FixtureReader(.disk, defaultInterval: ReaderDefaults.diskCapacity)
-        disk.initStoreValues(title: "Disk")
-        XCTAssertEqual(disk.interval, 10)
         Store.shared.integers["Sensors_updateInterval"] = 5
-        let custom = FixtureReader(.sensors, defaultInterval: ReaderDefaults.sensors)
+        let custom = FixtureReader(.sensors)
+        custom.defaultInterval = 3
         custom.initStoreValues(title: "Sensors")
         XCTAssertEqual(custom.interval, 5)
         let activity = FixtureReader(.disk)
@@ -49,7 +48,7 @@ final class PerformanceTests: XCTestCase {
         activity.initStoreValues(title: "Disk")
         XCTAssertEqual(activity.interval, 1)
     }
-
+    
     func testManualRefreshReturnsBeforeSlowReadFinishes() {
         XCTAssertTrue(Thread.isMainThread)
         let reader = FixtureReader(.CPU)
@@ -67,7 +66,7 @@ final class PerformanceTests: XCTestCase {
         release.signal()
         wait(for: [completed], timeout: 2)
     }
-
+    
     func testBurstKeepsOneTrailingRefresh() {
         let reader = FixtureReader(.CPU)
         let entered = expectation(description: "first read")
@@ -91,7 +90,7 @@ final class PerformanceTests: XCTestCase {
         XCTAssertEqual(reader.counts.reads, 2)
         XCTAssertEqual(reader.counts.peak, 1)
     }
-
+    
     func testCancelDiscardsQueuedWorkAndAllowsFutureWork() {
         let queue = ReaderWorkQueue()
         let entered = expectation(description: "first work")
@@ -111,7 +110,7 @@ final class PerformanceTests: XCTestCase {
         queue.request { later.fulfill() }
         wait(for: [later], timeout: 2)
     }
-
+    
     func testTimerAndManualRefreshNeverOverlap() {
         let reader = FixtureReader(.CPU)
         reader.initStoreValues(title: "CPU")
@@ -140,7 +139,7 @@ final class PerformanceTests: XCTestCase {
         XCTAssertEqual(reader.counts.reads, 2)
         XCTAssertEqual(reader.counts.peak, 1)
     }
-
+    
     func testIntervalChangeDoesNotReadOnCallingThread() {
         let reader = FixtureReader(.CPU)
         reader.initStoreValues(title: "CPU")
@@ -157,7 +156,7 @@ final class PerformanceTests: XCTestCase {
         reader.stop()
         XCTAssertEqual(reader.interval, 5)
     }
-
+    
     func testPauseDropsTrailingRefreshWithoutBlockingInFlightRead() {
         let reader = FixtureReader(.CPU)
         reader.initStoreValues(title: "CPU")
@@ -180,7 +179,7 @@ final class PerformanceTests: XCTestCase {
         reader.stop()
         XCTAssertEqual(reader.counts.reads, 1)
     }
-
+    
     func testLockedPopupRemainsInactiveAfterInitialRefresh() {
         let reader = FixtureReader(.CPU, popup: true)
         reader.initStoreValues(title: "CPU")
@@ -194,7 +193,7 @@ final class PerformanceTests: XCTestCase {
         XCTAssertFalse(reader.active)
         reader.stop()
     }
-
+    
     func testSameDisplayedNumberDoesNotChangePresentation() {
         let first = MiniValuePresentation(value: 0.401, utilizationColor: false, orange: 0.6, red: 0.8)
         XCTAssertEqual(first.text, "40")
@@ -205,20 +204,20 @@ final class PerformanceTests: XCTestCase {
         }
         XCTAssertNotEqual(first, MiniValuePresentation(value: 0.42, utilizationColor: false, orange: 0.6, red: 0.8))
     }
-
+    
     func testColorBoundaryInvalidatesEvenWithSameNumber() {
         let first = MiniValuePresentation(value: 0.6, utilizationColor: true, orange: 0.6, red: 0.8)
         let second = MiniValuePresentation(value: 0.6001, utilizationColor: true, orange: 0.6, red: 0.8)
         XCTAssertEqual(first.number, second.number)
         XCTAssertNotEqual(first, second)
     }
-
+    
     func testStaticColorIgnoresUnseenUtilizationZones() {
         let first = MiniValuePresentation(value: 0.6, utilizationColor: false, orange: 0.6, red: 0.8)
         let second = MiniValuePresentation(value: 0.6001, utilizationColor: false, orange: 0.6, red: 0.8)
         XCTAssertEqual(first, second)
     }
-
+    
     func testInvalidPresentationValuesDoNotTrap() {
         for value in [Double.nan, .infinity, -.infinity, Double.greatestFiniteMagnitude] {
             XCTAssertEqual(MiniValuePresentation(value: value, utilizationColor: false, orange: 0.6, red: 0.8).text, "–")

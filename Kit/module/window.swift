@@ -15,8 +15,9 @@ public protocol Settings_v: NSView {
     func load(widgets: [widget_t])
 }
 
-open class PreviewWrapper: DeferredStackView {
+open class PreviewWrapper: NSStackView {
     public let module: ModuleType
+    public var contentLoaded: Bool = false
     
     public init(type: ModuleType) {
         self.module = type
@@ -27,10 +28,56 @@ open class PreviewWrapper: DeferredStackView {
         self.setHuggingPriority(.required, for: .horizontal)
         self.translatesAutoresizingMaskIntoConstraints = false
         self.spacing = Constants.Settings.margin
+        
+        NotificationCenter.default.addObserver(self, selector: #selector(self.windowVisibilityChanged), name: .openWindow, object: nil)
     }
     
     required public init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    public override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: nil)
+        guard let window = self.window else {
+            self.releaseContent()
+            return
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(self.windowWillClose), name: NSWindow.willCloseNotification, object: window)
+        self.prepareForDisplay()
+    }
+    
+    // build preview controls when attached or reopened
+    public final func prepareForDisplay() {
+        guard !self.contentLoaded else { return }
+        self.contentLoaded = true
+        self.loadContent()
+    }
+    
+    // release preview controls while retaining the latest readings
+    public final func releaseContent() {
+        guard self.contentLoaded else { return }
+        self.contentLoaded = false
+        self.unloadContent()
+    }
+    
+    open func loadContent() {}
+    open func unloadContent() {}
+    
+    @objc private func windowVisibilityChanged(_ notification: Notification) {
+        if notification.userInfo?["state"] as? Bool == true && notification.userInfo?["module"] as? String == self.module.stringValue {
+            self.prepareForDisplay()
+        } else {
+            self.releaseContent()
+        }
+    }
+    
+    @objc private func windowWillClose() {
+        self.releaseContent()
     }
 }
 
@@ -72,6 +119,8 @@ open class Window: NSStackView {
     private var isNotificationsSettingsAvailable: Bool
     
     private var previewView: NSView? = nil
+    private var previewScrollView: ScrollableStackView? = nil
+    private var disabledPreviewView: NSView? = nil
     private var settingsView: NSView? = nil
     
     init(
@@ -102,16 +151,23 @@ open class Window: NSStackView {
         self.setHuggingPriority(.required, for: .horizontal)
         self.spacing = Constants.Settings.margin
         
+        let settingsView = self.settings()
+        self.settingsView = settingsView
+        self.addArrangedSubview(settingsView)
+        
         if self.isPreviewAvailable, let previewView = self.preview() {
+            settingsView.isHidden = true
             self.addArrangedSubview(previewView)
             self.previewView = previewView
-        } else {
-            self.ensureSettings()
         }
         
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForOneView), name: .toggleOneView, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForToggleView), name: .togglePreview, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForOneView), name: .toggleOneView, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForToggleView), name: .togglePreview, object: nil)
         
+        self.previewView?.widthAnchor.constraint(equalTo: self.widthAnchor).isActive = true
+        self.segmentedControl?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
+        self.widgetSelector?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
+        self.moduleSettings?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
     }
     
     deinit {
@@ -125,12 +181,18 @@ open class Window: NSStackView {
     
     public func setState(_ newState: Bool) {
         toggleNSControlState(self.enableControl, state: newState ? .on : .off)
+        self.previewScrollView?.setAccessibilityHidden(!newState)
+        self.disabledPreviewView?.isHidden = newState
     }
     
     private func preview() -> NSView? {
         guard let v = self.modulePreview else { return nil }
         
+        let view = NSView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        
         let scrollView: ScrollableStackView = ScrollableStackView()
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.stackView.edgeInsets = NSEdgeInsets(
             top: 0,
             left: Constants.Settings.margin,
@@ -138,8 +200,75 @@ open class Window: NSStackView {
             right: Constants.Settings.margin
         )
         scrollView.stackView.addArrangedSubview(v)
+        view.addSubview(scrollView)
+        self.previewScrollView = scrollView
         
-        return scrollView
+        let overlay = NSView()
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(overlay)
+        self.disabledPreviewView = overlay
+        
+        let background = NSVisualEffectView()
+        background.translatesAutoresizingMaskIntoConstraints = false
+        background.blendingMode = .withinWindow
+        background.material = .windowBackground
+        background.state = .active
+        background.alphaValue = 0.85
+        overlay.addSubview(background)
+        
+        let messageBackground = NSBox()
+        messageBackground.translatesAutoresizingMaskIntoConstraints = false
+        messageBackground.boxType = .custom
+        messageBackground.titlePosition = .noTitle
+        messageBackground.borderWidth = 0
+        messageBackground.cornerRadius = Constants.Settings.margin
+        messageBackground.fillColor = .windowBackgroundColor
+        overlay.addSubview(messageBackground)
+        
+        let message = NSStackView()
+        message.translatesAutoresizingMaskIntoConstraints = false
+        message.orientation = .vertical
+        message.alignment = .centerX
+        message.spacing = Constants.Settings.margin
+        
+        let title = NSTextField(wrappingLabelWithString: localizedString("Preview is unavailable while module is disabled."))
+        title.font = NSFont.systemFont(ofSize: 16, weight: .semibold)
+        title.textColor = .labelColor
+        title.alignment = .center
+        message.addArrangedSubview(title)
+        
+        let button = NSButton(title: localizedString("Enable"), target: self, action: #selector(self.enableModule))
+        button.bezelStyle = .rounded
+        message.addArrangedSubview(button)
+        overlay.addSubview(message)
+        
+        NSLayoutConstraint.activate([
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            
+            overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            overlay.topAnchor.constraint(equalTo: view.topAnchor),
+            overlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            
+            background.leadingAnchor.constraint(equalTo: overlay.leadingAnchor),
+            background.trailingAnchor.constraint(equalTo: overlay.trailingAnchor),
+            background.topAnchor.constraint(equalTo: overlay.topAnchor),
+            background.bottomAnchor.constraint(equalTo: overlay.bottomAnchor),
+            
+            messageBackground.leadingAnchor.constraint(equalTo: message.leadingAnchor, constant: -(Constants.Settings.margin*2)),
+            messageBackground.trailingAnchor.constraint(equalTo: message.trailingAnchor, constant: Constants.Settings.margin*2),
+            messageBackground.topAnchor.constraint(equalTo: message.topAnchor, constant: -(Constants.Settings.margin*2)),
+            messageBackground.bottomAnchor.constraint(equalTo: message.bottomAnchor, constant: Constants.Settings.margin*2),
+            
+            message.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
+            message.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+            message.widthAnchor.constraint(lessThanOrEqualTo: overlay.widthAnchor, constant: -(Constants.Settings.margin*6))
+        ])
+        
+        return view
     }
     
     private func settings() -> NSView {
@@ -190,7 +319,6 @@ open class Window: NSStackView {
         self.tabView = tabView
         
         let moduleTab: NSTabViewItem = NSTabViewItem()
-        moduleTab.identifier = "module"
         moduleTab.label = localizedString("Module")
         moduleTab.view = {
             let container = NSStackView()
@@ -206,24 +334,24 @@ open class Window: NSStackView {
         tabView.addTabViewItem(moduleTab)
         
         let widgetTab: NSTabViewItem = NSTabViewItem()
-        widgetTab.identifier = "widgets"
         widgetTab.label = localizedString("Widgets")
         widgetTab.view = {
             let view = ScrollableStackView(frame: tabView.frame)
             view.stackView.spacing = 0
             self.widgetSettingsContainer = view.stackView
+            self.loadWidgetSettings()
             return view
         }()
         tabView.addTabViewItem(widgetTab)
         
         if self.isPopupSettingsAvailable {
             let popupTab: NSTabViewItem = NSTabViewItem()
-            popupTab.identifier = "popup"
             popupTab.label = localizedString("Popup")
             popupTab.view = {
                 let view = ScrollableStackView(frame: tabView.frame)
                 view.stackView.spacing = 0
                 self.popupSettingsContainer = view.stackView
+                self.loadPopupSettings()
                 return view
             }()
             tabView.addTabViewItem(popupTab)
@@ -231,12 +359,12 @@ open class Window: NSStackView {
         
         if self.isNotificationsSettingsAvailable {
             let notificationsTab: NSTabViewItem = NSTabViewItem()
-            notificationsTab.identifier = "notifications"
             notificationsTab.label = localizedString("Notifications")
             notificationsTab.view = {
                 let view = ScrollableStackView(frame: tabView.frame)
                 view.stackView.spacing = 0
                 self.notificationsSettingsContainer = view.stackView
+                self.loadNotificationsSettings()
                 return view
             }()
             tabView.addTabViewItem(notificationsTab)
@@ -276,7 +404,7 @@ open class Window: NSStackView {
         }
         
         if self.widgets.filter({ $0.isActive }).count > 1 {
-            let btn = switchView(
+            let btn = self.switchView(
                 action: #selector(self.toggleOneView),
                 state: self.oneViewState
             )
@@ -309,7 +437,6 @@ open class Window: NSStackView {
         self.notificationsSettingsContainer?.subviews.forEach{ $0.removeFromSuperview() }
         
         if let notificationsView = self.notificationsSettings {
-            notificationsView.prepareContent()
             self.notificationsSettingsContainer?.addArrangedSubview(notificationsView)
         } else {
             self.notificationsSettingsContainer?.addArrangedSubview(self.noNotificationsView)
@@ -318,13 +445,10 @@ open class Window: NSStackView {
     
     @objc func switchTabs(sender: NSSegmentedControl) {
         self.tabView?.selectTabViewItem(at: sender.selectedSegment)
-        switch self.tabView?.selectedTabViewItem?.identifier as? String {
-        case "module": self.loadModuleSettings()
-        case "widgets": self.loadWidgetSettings()
-        case "popup": self.loadPopupSettings()
-        case "notifications": self.loadNotificationsSettings()
-        default: break
-        }
+    }
+    
+    @objc private func enableModule() {
+        NotificationCenter.default.post(name: .toggleModule, object: nil, userInfo: ["module": self.config.name, "state": true])
     }
     
     @objc private func toggleOneView(_ sender: NSControl) {
@@ -347,26 +471,12 @@ open class Window: NSStackView {
     }
     
     private func toggleView() {
-        if self.settingsView == nil {
-            self.ensureSettings()
-            self.settingsView?.isHidden = true
-        }
         if let preview = self.previewView {
             preview.isHidden = !preview.isHidden
         }
         if let settings = self.settingsView {
             settings.isHidden = !settings.isHidden
         }
-    }
-
-    private func ensureSettings() {
-        guard self.settingsView == nil else { return }
-        let view = self.settings()
-        self.settingsView = view
-        self.addArrangedSubview(view)
-        self.segmentedControl?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
-        self.widgetSelector?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
-        self.moduleSettings?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
     }
 }
 
@@ -439,7 +549,7 @@ private class WidgetSelectorView: NSStackView {
         let separator = NSView()
         separator.identifier = NSUserInterfaceItemIdentifier(rawValue: "separator")
         separator.wantsLayer = true
-        separator.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(isDarkMode ? 0.35 : 0.15).cgColor
+        separator.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(self.isDarkMode ? 0.35 : 0.15).cgColor
         self.addArrangedSubview(separator)
         self.separator = separator
         
@@ -464,12 +574,12 @@ private class WidgetSelectorView: NSStackView {
     
     override func updateLayer() {
         self.background.setFrameSize(self.frame.size)
-        self.separator?.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(isDarkMode ? 0.35 : 0.15).cgColor
+        self.separator?.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(self.isDarkMode ? 0.35 : 0.15).cgColor
     }
     
     override func mouseUp(with event: NSEvent) {
         guard !self.moved else { return }
-        let location = convert(event.locationInWindow, from: nil)
+        let location = self.convert(event.locationInWindow, from: nil)
         guard let targetIdx = self.views.firstIndex(where: { $0.hitTest(location) != nil }),
               let separatorIdx = self.views.firstIndex(where: { $0.identifier?.rawValue == "separator" }),
               self.views[targetIdx].identifier != nil, let view = self.views[targetIdx] as? WidgetPreview else {
@@ -492,7 +602,7 @@ private class WidgetSelectorView: NSStackView {
     
     override func mouseDown(with event: NSEvent) {
         self.moved = false
-        let location = convert(event.locationInWindow, from: nil)
+        let location = self.convert(event.locationInWindow, from: nil)
         guard let targetIdx = self.views.firstIndex(where: { $0.hitTest(location) != nil }),
               let separatorIdx = self.views.firstIndex(where: { $0.identifier?.rawValue == "separator" }),
               let window = self.window, self.views[targetIdx].identifier != nil else {
@@ -518,7 +628,7 @@ private class WidgetSelectorView: NSStackView {
         var newIdx = -1
         let originCenter = view.frame.midX
         let originX = view.frame.origin.x
-        let p0 = convert(event.locationInWindow, from: nil).x
+        let p0 = self.convert(event.locationInWindow, from: nil).x
         
         window.trackEvents(matching: [.leftMouseDragged, .leftMouseUp], timeout: 1e6, mode: .eventTracking) { event, stop in
             guard let event = event else {

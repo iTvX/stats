@@ -35,17 +35,13 @@ class Notifications: NotificationsWrapper {
         self.lowLevel = Store.shared.string(key: "\(self.module)_notifications_low", defaultValue: self.lowLevel)
         self.highLevel = Store.shared.string(key: "\(self.module)_notifications_high", defaultValue: self.highLevel)
         
-        self.deferContent { [weak self] in self?.buildContent(module) }
-    }
-
-    private func buildContent(_ module: ModuleType) {
         self.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Low level notification"), component: selectView(
+            PreferencesRow(localizedString("Low level notification"), component: self.selectView(
                 action: #selector(self.changeLowLevel),
                 items: notificationLevels,
                 selected: self.lowLevel
             )),
-            PreferencesRow(localizedString("High level notification"), component: selectView(
+            PreferencesRow(localizedString("High level notification"), component: self.selectView(
                 action: #selector(self.changeHighLevel),
                 items: notificationLevels,
                 selected: self.highLevel

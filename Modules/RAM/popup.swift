@@ -13,13 +13,14 @@ import Cocoa
 import Kit
 
 internal class Popup: PopupWrapper {
-    private var grid: NSGridView? = nil
+    private let chartHistory = LineChartData(capacity: 180)
     
-    private let dashboardHeight: CGFloat = 90
     private let chartHeight: CGFloat = 90 + Constants.Popup.separatorHeight
     private let detailsHeight: CGFloat = (22*6) + Constants.Popup.separatorHeight + 16
     private let processHeight: CGFloat = 22
     
+    private var usageField: NSTextField? = nil
+    private var pressurePercentageField: NSTextField? = nil
     private var usedField: NSTextField? = nil
     private var freeField: NSTextField? = nil
     
@@ -28,6 +29,7 @@ internal class Popup: PopupWrapper {
     private var wiredField: NSTextField? = nil
     private var compressedField: NSTextField? = nil
     private var swapField: NSTextField? = nil
+    private var pressureField: NSTextField? = nil
     
     private var appColorView: NSView? = nil
     private var wiredColorView: NSView? = nil
@@ -36,14 +38,14 @@ internal class Popup: PopupWrapper {
     private var sliderView: NSView? = nil
     
     private var chart: LineChartView? = nil
-    private lazy var bar: BarChartView = BarChartView(size: 10, horizontal: true)
+    private var bar: BarChartView? = nil
     private var circle: PieChartView? = nil
-    private var level: GaugeChartView? = nil
-    private var processesInitialized: Bool = false
+    private let processesCache = PopupCache<[TopProcess]>()
     
     private let loadCache = PopupCache<RAM_Usage>()
     
     private var processes: ProcessesView? = nil
+    private var processesView: NSView? = nil
     
     private var numberOfProcesses: Int {
         Store.shared.int(key: "\(self.title)_processes", defaultValue: 8)
@@ -69,13 +71,11 @@ internal class Popup: PopupWrapper {
     private var chartColor: NSColor { self.chartColorState.additional as? NSColor ?? NSColor.systemBlue }
     
     public init(_ module: ModuleType) {
-        super.init(module, frame: NSRect(
-            x: 0,
-            y: 0,
-            width: Constants.Popup.width,
-            height: dashboardHeight + chartHeight + detailsHeight
-        ))
-        self.setFrameSize(NSSize(width: self.frame.width, height: self.frame.height+self.processesHeight))
+        super.init(module, frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 0))
+        
+        self.orientation = .vertical
+        self.distribution = .fill
+        self.spacing = 0
         
         self.appColorState = SColor.fromString(Store.shared.string(key: "\(self.title)_appColor", defaultValue: self.appColorState.key))
         self.wiredColorState = SColor.fromString(Store.shared.string(key: "\(self.title)_wiredColor", defaultValue: self.wiredColorState.key))
@@ -83,40 +83,48 @@ internal class Popup: PopupWrapper {
         self.freeColorState = SColor.fromString(Store.shared.string(key: "\(self.title)_freeColor", defaultValue: self.freeColorState.key))
         self.chartColorState = SColor.fromString(Store.shared.string(key: "\(self.title)_chartColor", defaultValue: self.chartColorState.key))
         self.lineChartHistory = Store.shared.int(key: "\(self.title)_lineChartHistory", defaultValue: self.lineChartHistory)
+        self.chartHistory.resize(self.lineChartHistory)
         self.lineChartScale = Scale.fromString(Store.shared.string(key: "\(self.title)_lineChartScale", defaultValue: self.lineChartScale.key))
         self.lineChartFixedScale = Double(Store.shared.int(key: "\(self.title)_lineChartFixedScale", defaultValue: 100)) / 100
-        
-        self.deferContent { [weak self] in self?.buildContent(module) }
-    }
-
-    private func buildContent(_ module: ModuleType) {
-        let gridView: NSGridView = NSGridView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.frame.height))
-        gridView.rowSpacing = 0
-        gridView.yPlacement = .fill
-        
-        gridView.addRow(with: [self.initDashboard()])
-        gridView.addRow(with: [self.initChart()])
-        gridView.addRow(with: [self.initDetails()])
-        gridView.addRow(with: [self.initProcesses()])
-        
-        gridView.row(at: 0).height = self.dashboardHeight
-        gridView.row(at: 1).height = self.chartHeight
-        gridView.row(at: 2).height = self.detailsHeight
-        
-        self.addSubview(gridView)
-        self.grid = gridView
     }
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
     
-    public override func updateLayer() {
-        self.chart?.display()
+    public override func loadContent() {
+        self.addSection(self.initDashboard())
+        self.addSection(self.initChart())
+        self.addSection(self.initDetails())
+        self.addSection(self.initProcesses())
+        
+        self.resizeToFitContent()
+    }
+    
+    public override func unloadContent() {
+        self.usageField = nil
+        self.pressurePercentageField = nil
+        self.usedField = nil
+        self.freeField = nil
+        self.appField = nil
+        self.inactiveField = nil
+        self.wiredField = nil
+        self.compressedField = nil
+        self.swapField = nil
+        self.pressureField = nil
+        self.appColorView = nil
+        self.wiredColorView = nil
+        self.compressedColorView = nil
+        self.freeColorView = nil
+        self.chart = nil
+        self.bar = nil
+        self.circle = nil
+        self.processes = nil
+        self.processesView = nil
     }
     
     public override func appear() {
-        super.appear()
+        self.replay(self.processesCache, render: self.renderProcesses)
         self.replay(self.loadCache, render: self.renderLoad)
     }
     
@@ -124,104 +132,89 @@ internal class Popup: PopupWrapper {
         self.processes?.setLock(false)
     }
     
-    public func numberOfProcessesUpdated() {
-        guard self.isContentPrepared else { return }
-        if self.processes?.count == self.numberOfProcesses { return }
-        
-        DispatchQueue.main.async(execute: {
-            let h: CGFloat = self.dashboardHeight + self.chartHeight + self.detailsHeight + self.processesHeight
-            self.setFrameSize(NSSize(width: self.frame.width, height: h))
-            
-            self.grid?.setFrameSize(NSSize(width: self.frame.width, height: h))
-            
-            self.grid?.row(at: 3).cell(at: 0).contentView?.removeFromSuperview()
-            self.processes = nil
-            self.grid?.removeRow(at: 3)
-            self.grid?.addRow(with: [self.initProcesses()])
-            self.processesInitialized = false
-            
-            self.sizeCallback?(self.frame.size)
-        })
+    public override func updateLayer() {
+        self.chart?.display()
     }
     
+    // MARK: - Views
+    
     private func initDashboard() -> NSView {
-        let view = NSStackView()
-        view.heightAnchor.constraint(equalToConstant: self.dashboardHeight).isActive = true
+        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
+        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
         view.orientation = .horizontal
         view.distribution = .fillEqually
+        view.spacing = Constants.Popup.margins
+        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
         
-        let circle = PieChartView(drawValue: true)
-        circle.translatesAutoresizingMaskIntoConstraints = false
-        circle.toolTip = localizedString("Memory usage")
-        self.circle = circle
+        let chart = PieChartView(drawValue: true, lineWidth: 10)
+        chart.toolTip = localizedString("Memory usage")
+        self.circle = chart
         
-        let circleContainer = NSView()
-        circleContainer.addSubview(circle)
+        let details = NSStackView()
+        details.orientation = .vertical
+        details.alignment = .leading
+        details.spacing = Constants.Popup.spacing*2
         
-        let gauge = GaugeChartView(segments: [
-            ColorValue(1/3, color: NSColor.systemGreen),
-            ColorValue(1/3, color: NSColor.systemYellow),
-            ColorValue(1/3, color: NSColor.systemRed)
-        ], title: localizedString("Normal"))
-        gauge.translatesAutoresizingMaskIntoConstraints = false
-        gauge.toolTip = localizedString("Memory pressure")
-        self.level = gauge
+        let usage = PopupDashboardDetailsRow(
+            icon: "memorychip",
+            title: localizedString("Usage"),
+            dafaultValue: "n/a"
+        )
+        self.usageField = usage.valueView
+        let pressure = PopupDashboardDetailsRow(
+            icon: "waveform.path.ecg",
+            title: localizedString("Memory pressure"),
+            dafaultValue: "n/a"
+        )
+        self.pressurePercentageField = pressure.valueView
+        let swap = PopupDashboardDetailsRow(
+            icon: "clock",
+            title: "SWAP",
+            dafaultValue: "n/a"
+        )
+        self.swapField = swap.valueView
         
-        let gaugeContainer = NSView()
-        gaugeContainer.addSubview(gauge)
+        details.addArrangedSubview(usage)
+        details.addArrangedSubview(pressure)
+        details.addArrangedSubview(swap)
         
-        NSLayoutConstraint.activate([
-            circle.widthAnchor.constraint(equalToConstant: 70),
-            circle.heightAnchor.constraint(equalToConstant: 70),
-            circle.centerXAnchor.constraint(equalTo: circleContainer.centerXAnchor, constant: -15),
-            circle.centerYAnchor.constraint(equalTo: circleContainer.centerYAnchor),
-            
-            gauge.widthAnchor.constraint(equalToConstant: 70),
-            gauge.heightAnchor.constraint(equalToConstant: 60),
-            gauge.centerXAnchor.constraint(equalTo: gaugeContainer.centerXAnchor, constant: 15),
-            gauge.centerYAnchor.constraint(equalTo: gaugeContainer.centerYAnchor)
-        ])
-        
-        view.addArrangedSubview(gaugeContainer)
-        view.addArrangedSubview(circleContainer)
+        view.addArrangedSubview(chart)
+        view.addArrangedSubview(details)
         
         return view
     }
     
     private func initChart() -> NSView  {
         let view: NSView = NSView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.chartHeight))
+        view.heightAnchor.constraint(equalToConstant: self.chartHeight).isActive = true
         let separator = separatorView(localizedString("Usage history"), origin: NSPoint(x: 0, y: self.chartHeight-Constants.Popup.separatorHeight), width: self.frame.width)
-        let container: NSView = NSView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: separator.frame.origin.y))
-        container.wantsLayer = true
-        container.layer?.backgroundColor = NSColor.lightGray.withAlphaComponent(0.1).cgColor
-        container.layer?.cornerRadius = Constants.Popup.radius
-        
-        let chartFrame = NSRect(x: 1, y: 0, width: view.frame.width - 2, height: container.frame.height)
-        self.chart = LineChartView(frame: chartFrame, num: self.lineChartHistory, scale: self.lineChartScale, fixedScale: self.lineChartFixedScale,
-                history: self.history("usage", num: self.lineChartHistory))
-        self.chart?.setColor(self.chartColor)
-        container.addSubview(self.chart!)
+        let chartFrame = NSRect(x: 1, y: 0, width: view.frame.width - 2, height: separator.frame.origin.y)
+        let chart = LineChartView(frame: chartFrame, color: self.chartColor, scale: self.lineChartScale, fixedScale: self.lineChartFixedScale, history: self.chartHistory)
+        self.chart = chart
         
         view.addSubview(separator)
-        view.addSubview(container)
+        view.addSubview(chart)
         
         return view
     }
     
     private func initDetails() -> NSView  {
         let view: NSView = NSView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.detailsHeight))
+        view.heightAnchor.constraint(equalToConstant: self.detailsHeight).isActive = true
         let separator = separatorView(localizedString("Details"), origin: NSPoint(x: 0, y: self.detailsHeight-Constants.Popup.separatorHeight), width: self.frame.width)
         let container: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: separator.frame.origin.y))
         container.orientation = .vertical
         container.spacing = 0
         
         self.usedField = popupRow(container, title: "\(localizedString("Used")):", value: "").1
-        container.addArrangedSubview(self.bar)
+        let bar = BarChartView(size: 10, horizontal: true)
+        container.addArrangedSubview(bar)
+        self.bar = bar
         (self.appColorView, _, self.appField) = popupWithColorRow(container, color: self.appColor, title: "\(localizedString("App")):", value: "")
         (self.wiredColorView, _, self.wiredField) = popupWithColorRow(container, color: self.wiredColor, title: "\(localizedString("Wired")):", value: "")
         (self.compressedColorView, _, self.compressedField) = popupWithColorRow(container, color: self.compressedColor, title: "\(localizedString("Compressed")):", value: "")
         (self.freeColorView, _, self.freeField) = popupWithColorRow(container, color: self.freeColor.withAlphaComponent(0.5), title: "\(localizedString("Free")):", value: "")
-        self.swapField = popupRow(container, title: "\(localizedString("Swap")):", value: "").1
+        self.pressureField = popupRow(container, title: "\(localizedString("Memory pressure")):", value: "").1
         
         view.addSubview(separator)
         view.addSubview(container)
@@ -230,9 +223,11 @@ internal class Popup: PopupWrapper {
     }
     
     private func initProcesses() -> NSView  {
-        if self.numberOfProcesses == 0 { return NSView() }
-        
         let view: NSView = NSView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.processesHeight))
+        view.heightAnchor.constraint(equalToConstant: view.frame.height).isActive = true
+        self.processesView = view
+        guard self.numberOfProcesses != 0 else { return view }
+        
         let separator = separatorView(localizedString("Top processes"), origin: NSPoint(x: 0, y: self.processesHeight-Constants.Popup.separatorHeight), width: self.frame.width)
         let container: ProcessesView = ProcessesView(
             frame: NSRect(x: 0, y: 0, width: self.frame.width, height: separator.frame.origin.y),
@@ -247,10 +242,16 @@ internal class Popup: PopupWrapper {
         return view
     }
     
+    // MARK: - Updates
+    
     public func loadCallback(_ value: RAM_Usage) {
+        let date = Date()
         self.apply(value, to: self.loadCache, render: self.renderLoad)
-        self.history("usage", num: self.lineChartHistory).append(DoubleValue(value.usage))
-        self.chart?.refresh()
+        DispatchQueue.main.async {
+            let sample = DoubleValue(value.usage, at: date)
+            self.chartHistory.append(sample)
+            self.chart?.historyUpdated()
+        }
     }
     
     private func renderLoad(_ value: RAM_Usage) {
@@ -259,8 +260,12 @@ internal class Popup: PopupWrapper {
         self.wiredField?.stringValue = Units(bytes: Int64(value.wired)).getReadableMemory(style: .memory)
         self.compressedField?.stringValue = Units(bytes: Int64(value.compressed)).getReadableMemory(style: .memory)
         self.swapField?.stringValue = Units(bytes: Int64(value.swap.used)).getReadableMemory(style: .memory)
+        self.pressurePercentageField?.stringValue = value.pressure.percentage.map { "\($0)%" } ?? "n/a"
+        self.pressureField?.stringValue = localizedString(value.pressure.value.rawValue.capitalized)
         
-        self.usedField?.stringValue = Units(bytes: Int64(value.used)).getReadableMemory(style: .memory)
+        let used = Units(bytes: Int64(value.used)).getReadableMemory(style: .memory)
+        self.usageField?.stringValue = used
+        self.usedField?.stringValue = used
         self.freeField?.stringValue = Units(bytes: Int64(value.free)).getReadableMemory(style: .memory)
         
         let values = [
@@ -275,39 +280,39 @@ internal class Popup: PopupWrapper {
         self.circle?.setNonActiveSegmentColor(self.freeColor)
         self.circle?.display()
         
-        self.level?.setActiveSegment(value.pressure.value.number())
-        self.level?.setTitle(localizedString(value.pressure.value.rawValue.capitalized))
-        self.level?.toolTip = "\(localizedString("Memory pressure")): \(value.pressure.value.rawValue)"
-        self.level?.display()
-        
-        self.bar.setValues(values)
+        self.bar?.setValues(values)
         
         self.chart?.display()
     }
     
     public func processCallback(_ list: [TopProcess]) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if self.deferUpdate(key: "processCallback", priority: 0, action: { [weak self] in self?.processCallback(list) }) { return }
-            if !(self.window?.isVisible ?? false) && self.processesInitialized && !self.isReplayingUpdates {
-                return
-            }
-            if list.count != self.processes?.count { self.processes?.clear() }
-
-            for i in 0..<list.count {
-                let process = list[i]
-                self.processes?.set(i, process, [Units(bytes: Int64(process.usage)).getReadableMemory(style: .memory)])
-            }
-
-            self.processesInitialized = true
-
+        self.apply(list, to: self.processesCache, render: self.renderProcesses)
+    }
+    
+    private func renderProcesses(_ list: [TopProcess]) {
+        if list.count != self.processes?.count { self.processes?.clear() }
+        
+        for i in 0..<list.count {
+            let process = list[i]
+            self.processes?.set(i, process, [Units(bytes: Int64(process.usage)).getReadableMemory(style: .memory)])
+        }
+    }
+    
+    public func numberOfProcessesUpdated() {
+        DispatchQueue.main.async(execute: {
+            guard self.contentLoaded, (self.processes?.count ?? 0) != self.numberOfProcesses else { return }
+            
+            self.processesView?.removeFromSuperview()
+            self.processes = nil
+            self.addSection(self.initProcesses())
+            self.replay(self.processesCache, render: self.renderProcesses)
+            self.resizeToFitContent()
         })
     }
     
     // MARK: - Settings
     
     public override func settings() -> NSView? {
-        self.prepareContent()
         let view = SettingsContainerView()
         
         view.addArrangedSubview(PreferencesSection([
@@ -318,45 +323,45 @@ internal class Popup: PopupWrapper {
         ]))
         
         view.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("App color"), component: colorSelectView(
-                action: #selector(toggleAppColor),
+            PreferencesRow(localizedString("App color"), component: self.colorSelectView(
+                action: #selector(self.toggleAppColor),
                 items: SColor.allColors,
                 selected: self.appColorState.key
             )),
-            PreferencesRow(localizedString("Wired color"), component: colorSelectView(
-                action: #selector(toggleWiredColor),
+            PreferencesRow(localizedString("Wired color"), component: self.colorSelectView(
+                action: #selector(self.toggleWiredColor),
                 items: SColor.allColors,
                 selected: self.wiredColorState.key
             )),
-            PreferencesRow(localizedString("Compressed color"), component: colorSelectView(
-                action: #selector(toggleCompressedColor),
+            PreferencesRow(localizedString("Compressed color"), component: self.colorSelectView(
+                action: #selector(self.toggleCompressedColor),
                 items: SColor.allColors,
                 selected: self.compressedColorState.key
             )),
-            PreferencesRow(localizedString("Free color"), component: colorSelectView(
-                action: #selector(toggleFreeColor),
+            PreferencesRow(localizedString("Free color"), component: self.colorSelectView(
+                action: #selector(self.toggleFreeColor),
                 items: SColor.allColors,
                 selected: self.freeColorState.key
             ))
         ]))
         
-        self.sliderView = sliderView(
+        self.sliderView = self.sliderView(
             action: #selector(self.toggleLineChartFixedScale),
             value: Int(self.lineChartFixedScale * 100),
             initialValue: "\(Int(self.lineChartFixedScale * 100)) %"
         )
         self.chartPrefSection = PreferencesSection([
-            PreferencesRow(localizedString("Chart color"), component: colorSelectView(
+            PreferencesRow(localizedString("Chart color"), component: self.colorSelectView(
                 action: #selector(self.toggleChartColor),
                 items: SColor.allColors,
                 selected: self.chartColorState.key
             )),
-            PreferencesRow(localizedString("Chart history"), component: selectView(
+            PreferencesRow(localizedString("Chart history"), component: self.selectView(
                 action: #selector(self.toggleLineChartHistory),
                 items: LineChartHistory,
                 selected: "\(self.lineChartHistory)"
             )),
-            PreferencesRow(localizedString("Main chart scaling"), component: selectView(
+            PreferencesRow(localizedString("Main chart scaling"), component: self.selectView(
                 action: #selector(self.toggleLineChartScale),
                 items: Scale.allCases,
                 selected: self.lineChartScale.key
@@ -412,6 +417,7 @@ internal class Popup: PopupWrapper {
     @objc private func toggleLineChartHistory(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String, let value = Int(key) else { return }
         self.lineChartHistory = value
+        self.chartHistory.resize(value)
         Store.shared.set(key: "\(self.title)_lineChartHistory", value: value)
         self.chart?.reinit(self.lineChartHistory)
     }

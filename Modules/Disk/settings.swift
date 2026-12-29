@@ -31,11 +31,11 @@ You can use a combination of any of the variables.
 </ul>
 """
 
-internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
+internal class Settings: NSStackView, Settings_v, NSTextFieldDelegate {
     private let title: String
     
     private var removableState: Bool = false
-    private var updateIntervalValue: Int = ReaderDefaults.diskCapacity
+    private var updateIntervalValue: Int = 10
     private var updateSMARTIntervalValue: Int = 30
     private var numberOfProcesses: Int = 5
     private var baseValue: String = "byte"
@@ -44,7 +44,7 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
     private var ATASMARTState: Bool = false
     private var textValue: String = "$capacity.free/$capacity.total"
     
-    public var selectedDiskHandler: (String) -> Void = {_ in }
+    public var selectedDiskHandler: () -> Void = {}
     public var callback: (() -> Void) = {}
     public var setInterval: ((_ value: Int) -> Void) = {_ in }
     public var setSMARTInterval: ((_ value: Int) -> Void) = {_ in }
@@ -82,12 +82,10 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
     }
     
     public func load(widgets: [widget_t]) {
-        self.prepareContent()
-        defer { self.prepareContent() }
         self.subviews.forEach{ $0.removeFromSuperview() }
         
         self.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Update interval"), component: selectView(
+            PreferencesRow(localizedString("Update interval"), component: self.selectView(
                 action: #selector(self.changeUpdateInterval),
                 items: ReaderUpdateIntervals,
                 selected: "\(self.updateIntervalValue)"
@@ -95,21 +93,21 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
         ]))
         
         self.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Number of top processes"), component: selectView(
+            PreferencesRow(localizedString("Number of top processes"), component: self.selectView(
                 action: #selector(self.changeNumberOfProcesses),
                 items: NumbersOfProcesses.map{ KeyValue_t(key: "\($0)", value: "\($0)") },
                 selected: "\(self.numberOfProcesses)"
             ))
         ]))
         
-        self.button = selectView(
+        self.button = self.selectView(
             action: #selector(self.handleSelection),
             items: [],
             selected: ""
         )
         self.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Disk to show"), component: self.button!),
-            PreferencesRow(localizedString("Show removable disks"), component: switchView(
+            PreferencesRow(localizedString("Show removable disks"), component: self.switchView(
                 action: #selector(self.toggleRemovable),
                 state: self.removableState
             ))
@@ -117,12 +115,12 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
         
         if widgets.contains(where: { $0 == .speed }) {
             self.addArrangedSubview(PreferencesSection([
-                PreferencesRow(localizedString("Base"), component: selectView(
+                PreferencesRow(localizedString("Base"), component: self.selectView(
                     action: #selector(self.toggleBase),
                     items: SpeedBase,
                     selected: self.baseValue
                 )),
-                PreferencesRow(localizedString("Units"), component: selectView(
+                PreferencesRow(localizedString("Units"), component: self.selectView(
                     action: #selector(self.toggleSpeedUnit),
                     items: NetworkSpeedUnits,
                     selected: self.speedUnitValue
@@ -131,16 +129,16 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
         }
         
         self.addArrangedSubview(PreferencesSection(title: "SMART", [
-            PreferencesRow("SMART", component: switchView(
+            PreferencesRow("SMART", component: self.switchView(
                 action: #selector(self.toggleSMART),
                 state: self.SMARTState
             )),
-            PreferencesRow(localizedString("Update interval"), component: selectView(
+            PreferencesRow(localizedString("Update interval"), component: self.selectView(
                 action: #selector(self.changeSMARTUpdateInterval),
                 items: ReaderUpdateIntervals,
                 selected: "\(self.updateSMARTIntervalValue)"
             )),
-            PreferencesRow("ATA SMART", component: switchView(
+            PreferencesRow("ATA SMART", component: self.switchView(
                 action: #selector(self.toggleATASMART),
                 state: self.ATASMARTState
             ))
@@ -157,19 +155,18 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
     }
     
     internal func setList(_ list: Disks) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if self.deferUpdate(key: "setList", priority: 0, action: { [weak self] in self?.setList(list) }) { return }
+        DispatchQueue.main.async(execute: {
             let disks = list.map{ $0.mediaName }
-            if disks != self.button?.itemTitles {
+            if self.button?.itemTitles.count != disks.count {
                 self.button?.removeAllItems()
+            }
+            if disks != self.button?.itemTitles {
                 self.button?.addItems(withTitles: disks)
                 self.list = disks
-                if self.selectedDisk != "" {
+                if !self.selectedDisk.isEmpty {
                     self.button?.selectItem(withTitle: self.selectedDisk)
                 }
             }
-
         })
     }
     
@@ -201,7 +198,7 @@ internal class Settings: DeferredStackView, Settings_v, NSTextFieldDelegate {
         guard let item = sender.selectedItem else { return }
         self.selectedDisk = item.title
         Store.shared.set(key: "\(self.title)_disk", value: item.title)
-        self.selectedDiskHandler(item.title)
+        self.selectedDiskHandler()
     }
     @objc private func toggleRemovable(_ sender: NSControl) {
         self.removableState = controlState(sender)

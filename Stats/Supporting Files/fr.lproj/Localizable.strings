@@ -68,7 +68,6 @@
 "Cube" = "Cubique"; // gemma4:31b-it-qat
 "Logarithmic" = "Logarithmique";
 "Fixed scale" = "Fixe";
-"Cores" = "Cœurs";
 "Core" = "Cœur";
 "Settings" = "Paramètres";
 "Name" = "Nom";
@@ -103,6 +102,9 @@
 "60 sec" = "60 secondes"; // translategemma:4b
 "Eject" = "Éjecter"; // qwen3.8:27b
 "Enable" = "Activer"; // qwen3.8:27b
+"History" = "Historique"; // gpt-6
+"Search" = "Rechercher"; // gpt-6
+"No results" = "Aucun résultat"; // gpt-6
 
 // Setup
 "Stats Setup" = "Configuration de Stats";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Aucune notification disponible pour ce module";
 "Open Calendar" = "Ouvrir le calendrier"; // translategemma:4b
 "Toggle the module" = "Basculer le module"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "L'aperçu n'est pas disponible lorsque le module est désactivé.";
 "Open System Stats" = "Ouvrir System Stats"; // gemma4:31b
 "Close module settings" = "Fermer les paramètres du module"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Mettre Stats en pause";
 "Resume the Stats" = "Reprendre Stats";
 "Combined modules" = "Modules combinés";
-"Show icon instead of widgets" = "Afficher l’icône à la place des widgets";
+"App icon" = "Icône de l’application";
+"Mini bars" = "Mini-barres";
+"Concentric rings" = "Anneaux concentriques";
+"Arc dial" = "Jauge en arc";
+"Menu bar" = "Barre des menus";
+"Alternate details on click" = "Alterner les détails au clic";
+"Hold Option or Shift, or both." = "Maintenez Option ou Shift, ou les deux.";
 "Combined details" = "Détails combinés";
 "Spacing" = "Espacement";
 "Choose file" = "Choisir un fichier"; // gemma4:31b
 "Stress tests" = "Tests de stress"; // gemma4:31b
 "Keep the menubar items position" = "Conserver la position des éléments de la barre de menu"; // qwen3.8:27b
+"Keep notifications after recovery" = "Conserver les notifications après le retour à la normale";
 
 // Dashboard
 "Serial number" = "Numéro de série";
@@ -207,6 +217,7 @@
 "Frame" = "Cadre";
 "Value" = "Valeur";
 "Colorize" = "Coloriser";
+"Gradient fill" = "Remplissage dégradé";
 "Colorize value" = "Coloriser la valeur";
 "Additional information" = "Informations supplémentaires";
 "Base" = "Base";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Ouvrir les paramètres du module";
 "Update interval" = "Intervalle de mise à jour";
+"Live" = "En direct";
 "Usage history" = "Historique d'utilisation";
 "Details" = "Détails";
 "Top processes" = "Processus principaux";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "Utilisation du CPU";
-"CPU temperature" = "Température du CPU";
-"CPU frequency" = "Fréquence du CPU";
 "System" = "Système";
 "User" = "Utilisateur";
 "Idle" = "Inactif";
@@ -317,22 +327,14 @@
 "GPU utilization" = "Utilisation du GPU";
 "Model" = "Modèle";
 "Status" = "Statut";
-"Utilization" = "Utilisation";
-"Renderer utilization" = "Utilisation du rendu";
-"Renderer utilization history" = "Historique d'utilisation du rendu"; // qwen3.8:27b
-"Tiler utilization" = "Utilisation du Tiler";
-"Tiler utilization history" = "Historique d'utilisation du Tiler"; // qwen3.8:27b
 "GPU usage threshold" = "Seuil d'utilisation du GPU";
 "GPU usage is" = "L'utilisation du GPU est de %0";
 "ANE utilization" = "Utilisation de l'ANE"; // qwen3.8:27b
-"ANE utilization history" = "Historique d'utilisation de l'ANE"; // qwen3.8:27b
-"FPS history" = "Historique des FPS"; // qwen3.8:27b
-"GPU utilization history" = "Historique d'utilisation du GPU"; // qwen3.8:27b
+"Memory usage history" = "Historique d’utilisation de la mémoire";
 
 // RAM
 "Memory usage" = "Utilisation de la mémoire";
 "Memory pressure" = "Pression mémoire";
-"Total" = "Total";
 "Used" = "Utilisée";
 "App" = "Application";
 "Wired" = "Verrouillée";
@@ -426,6 +428,8 @@
 "Public IP" = "IP publique";
 "Local IP" = "IP locale";
 "Interface" = "Interface";
+"Up" = "Activée";
+"Down" = "Désactivée";
 "Physical address" = "Adresse physique";
 "Refresh" = "Actualiser";
 "Network interface" = "Interface réseau";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Réinitialiser l'utilisation des données";
 "VPN mode" = "Mode VPN";
 "Standard" = "Normal";
+"Wi-Fi standard" = "Norme Wi-Fi";
 "Security" = "Sécurité";
 "Channel" = "Canal";
 "Autodetection" = "Détection automatique";
 "Widget activation threshold" = "Seuil d'activation du widget";
 "Internet connection" = "Connexion Internet";
+"Online" = "En ligne";
+"Offline" = "Hors ligne";
 "Connectivity host" = "Hôte de connectivité";
 "Leave empty to disable the check" = "Laisser vide pour désactiver la vérification";
 "Connectivity history" = "Historique de la connectivité";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Toutes les 24 heures";
 "Last reset" = "Dernière réinitialisation il y a %0";
 "Latency" = "Latence";
+"Jitter" = "Gigue";
 "Address" = "Adresse"; // translategemma:4b
 "WiFi network" = "Réseau Wi-Fi";
 "Local IP changed" = "Adresse IP locale modifiée";
@@ -464,6 +472,7 @@
 "Noise" = "Bruit"; // qwen3.8:27b
 "Signal" = "Signal";
 "Speed" = "Vitesse"; // qwen3.8:27b
+"Link speed" = "Débit de liaison";
 "Network interface changed" = "Interface réseau modifiée"; // qwen3.8:27b
 "WiFi network changed" = "Réseau Wi-Fi modifié"; // qwen3.8:27b
 "This will be visible in the text widget" = "Cela sera visible dans le widget de texte"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Seuil Bluetooth"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Horloges";
 "Time zone" = "Fuseau horaire";
 "Local" = "Local";
 "Calendar" = "Calendrier";
@@ -560,6 +570,7 @@
 "Identificator" = "Identifiant"; // qwen3.8:27b
 "Plan" = "Plan";
 "Monitoring" = "Surveillance"; // qwen3.8:27b
+"Modules" = "Modules";
 "Control" = "Contrôle"; // qwen3.8:27b
 "Update" = "Mettre à jour"; // qwen3.8:27b
 "Sign in" = "Se connecter"; // qwen3.8:27b

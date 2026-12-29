@@ -46,39 +46,84 @@ let kIOATASMARTInterfaceID = CFUUIDGetConstantUUIDWithBytes(nil,
 )
 
 internal class CapacityReader: Reader<Disks> {
-    internal var list: Disks = Disks()
+    private let readLock = NSLock()
+    private let list = Disks()
     
     private var purgableSpace: [URL: (Date, Int64)] = [:]
-    private var identities: [String: DiskIdentity] = [:]
+    
+    public override func setup() {
+        self.defaultInterval = 10
+    }
     
     public override func read() {
-        guard let snapshot = DiskDiscovery.shared.snapshot() else { return }
-        let removable = Store.shared.bool(key: "Disk_removable", defaultValue: false)
-        let records = snapshot.filter { $0.visible && (!$0.drive.removable || removable) }
-        let previous = self.list
-        let next = Disks()
-        var identities: [String: DiskIdentity] = [:]
-        var paths: Set<URL> = []
-        for record in records {
-            var disk = record.drive
-            guard let path = disk.path else { continue }
-            paths.insert(path)
-            let same = self.identities[disk.BSDName] == record.identity
-            if !same { self.purgableSpace.removeValue(forKey: path) }
-            let space = self.diskSpaceInBytes(path, fileSystem: disk.fileSystem)
-            disk.size = space.total
-            if disk.size == 0, same, let old = previous.first(where: { $0.BSDName == disk.BSDName }) { disk.size = old.size }
-            disk.free = space.free
-            identities[disk.BSDName] = record.identity
-            if disk.size > 0 { next.append(disk) }
+        self.readLock.lock()
+        defer { self.readLock.unlock() }
+        
+        let keys: [URLResourceKey] = [.volumeNameKey]
+        let removableState = Store.shared.bool(key: "Disk_removable", defaultValue: false)
+        guard let paths = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) else {
+            return
         }
-        self.purgableSpace = self.purgableSpace.filter { paths.contains($0.key) }
-        self.identities = identities
-        next.sort()
-        self.list = next
-        self.callback(next)
+        
+        guard let session = DASessionCreate(kCFAllocatorDefault) else {
+            error("cannot create main DASessionCreate()", log: self.log)
+            return
+        }
+        
+        var active: [String] = []
+        for url in paths {
+            if url.pathComponents.count == 1 || (url.pathComponents.count > 1 && url.pathComponents[1] == "Volumes") {
+                if let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL) {
+                    if let diskName = DADiskGetBSDName(disk) {
+                        let BSDName: String = String(cString: diskName)
+                        active.append(BSDName)
+                        
+                        if let d = self.list.first(where: { $0.BSDName == BSDName}), let idx = self.list.index(where: { $0.BSDName == BSDName}) {
+                            if d.removable && !removableState {
+                                if let path = d.path { self.purgableSpace.removeValue(forKey: path) }
+                                self.list.remove(at: idx)
+                                continue
+                            }
+                            
+                            if driveIdentityChanged(d, url, disk) {
+                                if let path = d.path { self.purgableSpace.removeValue(forKey: path) }
+                                self.list.remove(at: idx)
+                            } else {
+                                if let path = d.path {
+                                    self.list.updateFreeSize(idx, newValue: self.diskSpaceInBytes(path, fileSystem: d.fileSystem).free)
+                                }
+                                continue
+                            }
+                        }
+                        
+                        if var d = driveDetails(disk, removableState: removableState) {
+                            if let path = d.path {
+                                let space = self.diskSpaceInBytes(path, fileSystem: d.fileSystem)
+                                d.free = space.free
+                                d.size = space.total
+                            }
+                            guard d.size != 0 else {
+                                continue
+                            }
+                            self.list.append(d)
+                            self.list.sort()
+                        }
+                    }
+                }
+            }
+        }
+        
+        active.difference(from: self.list.map{ $0.BSDName }).forEach { (BSDName: String) in
+            if let idx = self.list.index(where: { $0.BSDName == BSDName }) {
+                let d = self.list.array[idx]
+                if let path = d.path { self.purgableSpace.removeValue(forKey: path) }
+                self.list.remove(at: idx)
+            }
+        }
+        
+        self.callback(Disks(self.list.array))
+        
     }
-
     private func diskSpaceInBytes(_ path: URL, fileSystem: String) -> (total: Int64, free: Int64) {
         var path = path
         path.removeAllCachedResourceValues()
@@ -130,6 +175,33 @@ internal class CapacityReader: Reader<Disks> {
 }
 
 internal class ActivityReader: Reader<Disks> {
+    // Keeps the storage drivers of a cached volume retained.
+    private final class Drivers {
+        let list: [UInt64: io_registry_entry_t]
+        
+        init(_ list: [UInt64: io_registry_entry_t] = [:]) {
+            self.list = list
+        }
+        
+        deinit {
+            self.list.values.forEach { IOObjectRelease($0) }
+        }
+    }
+    
+    private struct Volumes {
+        var list: [(info: drive, drivers: Drivers)] = []
+        // False when a lookup failed that may work on the next read.
+        var isComplete: Bool = true
+        var mounts: [String] = []
+        var removableState: Bool = false
+        var loadedAt: TimeInterval = 0
+    }
+    
+    // Finding the volumes and their drivers is much slower than reading the counters. It is repeated when
+    // something is mounted, unmounted or renamed, and after this time to pick up changed volume details.
+    private static let volumesLifetime: TimeInterval = 30
+    private var volumes: Volumes?
+    
     private var list: Disks = Disks()
     private let readLock = NSLock()
     private var samples: [UInt64: (read: UInt64?, write: UInt64?, time: UInt64)] = [:]
@@ -157,48 +229,144 @@ internal class ActivityReader: Reader<Disks> {
         self.readLock.lock()
         defer { self.readLock.unlock() }
         self.samples.removeAll()
+        self.volumes = nil
     }
     
     public override func read() {
         self.readLock.lock()
         defer { self.readLock.unlock() }
-        let removable = Store.shared.bool(key: "Disk_removable", defaultValue: false)
-        guard let records = DiskDiscovery.shared.snapshot() else {
+        
+        guard let volumes = self.currentVolumes() else {
             self.samples.removeAll()
+            
             let list = Disks()
-            for var disk in self.list.array {
-                disk.activity = stats()
-                list.append(disk)
+            
+            for var d in self.list.array {
+                d.activity = stats()
+                list.append(d)
             }
+            
             self.list = list
             self.callback(list)
             return
         }
+        
         let list = Disks()
         var values: [UInt64: stats] = [:]
-        for record in records where !record.drive.removable || removable {
-            var disk = record.drive
-            defer { list.append(disk) }
-            guard let driver = record.driver else { continue }
-            if let value = values[driver.id] { disk.activity = value; continue }
-            let property = IORegistryEntryCreateCFProperty(driver.entry, kIOBlockStorageDriverStatisticsKey as CFString, kCFAllocatorDefault, 0)
-            let counters = property?.takeRetainedValue() as? NSDictionary
-            if counters == nil { DiskDiscovery.shared.invalidate() }
-            let time = DispatchTime.now().uptimeNanoseconds
-            let previous = self.samples[driver.id]
-            let elapsed = previous.map { time > $0.time ? Double(time - $0.time) / 1_000_000_000 : 0 } ?? 0
-            let read = Self.activity(counters?.object(forKey: kIOBlockStorageDriverStatisticsBytesReadKey), previous: previous?.read, elapsed: elapsed)
-            let write = Self.activity(counters?.object(forKey: kIOBlockStorageDriverStatisticsBytesWrittenKey), previous: previous?.write, elapsed: elapsed)
-            disk.activity = stats(read: read.rate, write: write.rate, readBytes: Int64(clamping: read.bytes ?? 0), writeBytes: Int64(clamping: write.bytes ?? 0))
-            self.samples[driver.id] = (read.bytes, write.bytes, time)
-            values[driver.id] = disk.activity
+        for volume in volumes {
+            var d = volume.info
+            d.activity = ActivityReader.volumeActivity(volume.drivers.list, values: &values, sample: self.driverActivity)
+            list.append(d)
         }
+        
         list.sort()
         self.samples = self.samples.filter { values[$0.key] != nil }
         self.list = list
         self.callback(list)
     }
-
+    
+    private func currentVolumes() -> [(info: drive, drivers: Drivers)]? {
+        let removableState = Store.shared.bool(key: "Disk_removable", defaultValue: false)
+        let now = ProcessInfo.processInfo.systemUptime
+        let mounts = ActivityReader.mounts()
+        
+        if let volumes = self.volumes, !mounts.isEmpty, volumes.mounts == mounts, volumes.removableState == removableState,
+           now - volumes.loadedAt < ActivityReader.volumesLifetime {
+            return volumes.list
+        }
+        
+        self.volumes = nil
+        guard var volumes = self.findVolumes(removableState: removableState) else { return nil }
+        if volumes.isComplete {
+            volumes.mounts = mounts
+            volumes.removableState = removableState
+            volumes.loadedAt = now
+            self.volumes = volumes
+        }
+        return volumes.list
+    }
+    
+    // Reads the mount table without waiting for network volumes.
+    private static func mounts() -> [String] {
+        let count = getfsstat(nil, 0, MNT_NOWAIT)
+        guard count > 0 else { return [] }
+        
+        // A few more entries than now, something may be mounted in between.
+        var table = Array(repeating: statfs(), count: Int(count) + 8)
+        let loaded = getfsstat(&table, Int32(table.count * MemoryLayout<statfs>.stride), MNT_NOWAIT)
+        return table.prefix(max(0, Int(loaded))).map { mount in
+            var mount = mount
+            let path = withUnsafeBytes(of: &mount.f_mntonname) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) ?? "" }
+            return "\(mount.f_fsid.val.0):\(mount.f_fsid.val.1):\(path)"
+        }
+    }
+    
+    private func findVolumes(removableState: Bool) -> Volumes? {
+        guard let paths = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeNameKey]),
+              let session = DASessionCreate(kCFAllocatorDefault) else { return nil }
+        
+        var volumes = Volumes()
+        for url in paths {
+            if url.pathComponents.count == 1 || (url.pathComponents.count > 1 && url.pathComponents[1] == "Volumes") {
+                guard let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL) else {
+                    volumes.isComplete = false
+                    if let d = self.list.first(where: { $0.path == url }), !d.removable || removableState {
+                        volumes.list.append((d, Drivers()))
+                    }
+                    continue
+                }
+                guard let d = driveDetails(disk, removableState: removableState) else { continue }
+                
+                // Network volumes have no media.
+                let media = DADiskCopyIOMedia(disk)
+                guard media != 0 else {
+                    volumes.list.append((d, Drivers()))
+                    continue
+                }
+                defer { IOObjectRelease(media) }
+                
+                let drivers = getDeviceIODrivers(media)
+                if drivers == nil {
+                    volumes.isComplete = false
+                }
+                volumes.list.append((d, Drivers(drivers ?? [:])))
+            }
+        }
+        return volumes
+    }
+    
+    private func driverActivity(_ id: UInt64, _ driver: io_registry_entry_t) -> stats {
+        let property = IORegistryEntryCreateCFProperty(driver, kIOBlockStorageDriverStatisticsKey as CFString, kCFAllocatorDefault, 0)
+        let counters = property?.takeRetainedValue() as? NSDictionary
+        let time = DispatchTime.now().uptimeNanoseconds
+        let previous = self.samples[id]
+        let elapsed = previous.map { time > $0.time ? Double(time - $0.time) / 1_000_000_000 : 0 } ?? 0
+        
+        let read = ActivityReader.activity(counters?.object(forKey: kIOBlockStorageDriverStatisticsBytesReadKey), previous: previous?.read, elapsed: elapsed)
+        let write = ActivityReader.activity(counters?.object(forKey: kIOBlockStorageDriverStatisticsBytesWrittenKey), previous: previous?.write, elapsed: elapsed)
+        self.samples[id] = (read.bytes, write.bytes, time)
+        return stats(read: read.rate, write: write.rate, readBytes: Int64(clamping: read.bytes ?? 0), writeBytes: Int64(clamping: write.bytes ?? 0))
+    }
+    
+    internal static func volumeActivity(_ drivers: [UInt64: io_registry_entry_t], values: inout [UInt64: stats], sample: (UInt64, io_registry_entry_t) -> stats) -> stats {
+        func sum(_ lhs: Int64, _ rhs: Int64) -> Int64 {
+            let (value, overflow) = lhs.addingReportingOverflow(rhs)
+            return overflow ? Int64.max : value
+        }
+        
+        var total = stats()
+        for (id, driver) in drivers {
+            let value = values[id] ?? sample(id, driver)
+            values[id] = value
+            
+            total.read = sum(total.read, value.read)
+            total.write = sum(total.write, value.write)
+            total.readBytes = sum(total.readBytes, value.readBytes)
+            total.writeBytes = sum(total.writeBytes, value.writeBytes)
+        }
+        return total
+    }
+    
     internal static func activity(_ value: Any?, previous: UInt64?, elapsed: Double) -> (bytes: UInt64?, rate: Int64) {
         guard let number = value as? NSNumber, CFGetTypeID(number) == CFNumberGetTypeID(),
               ["c", "s", "i", "l", "q", "C", "S", "I", "L", "Q"].contains(String(cString: number.objCType)),
@@ -212,6 +380,134 @@ internal class ActivityReader: Reader<Disks> {
         let rate = Double(bytes - previous) / elapsed
         return (bytes, rate >= Double(Int64.max) ? Int64.max : Int64(rate))
     }
+}
+
+// Returns retained storage drivers keyed by registry entry ID.
+private func getDeviceIODrivers(_ media: io_registry_entry_t) -> [UInt64: io_registry_entry_t]? {
+    IOObjectRetain(media)
+    
+    var entries = [media]
+    defer { entries.forEach { IOObjectRelease($0) } }
+    var visited: Set<UInt64> = []
+    var drivers: [UInt64: io_registry_entry_t] = [:]
+    var index = 0
+    
+    while index < entries.count {
+        let entry = entries[index]
+        index += 1
+        var id: UInt64 = 0
+        guard IORegistryEntryGetRegistryEntryID(entry, &id) == KERN_SUCCESS else { return nil }
+        guard visited.insert(id).inserted else { continue }
+        guard visited.count <= 256 else { return nil }
+        
+        if IOObjectConformsTo(entry, kIOBlockStorageDriverClass) != 0 {
+            drivers[id] = entry
+            continue
+        }
+        
+        var iterator: io_iterator_t = 0
+        guard IORegistryEntryGetParentIterator(entry, kIOServicePlane, &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var parent = IOIteratorNext(iterator)
+        while parent != 0 {
+            entries.append(parent)
+            parent = IOIteratorNext(iterator)
+        }
+        guard IOIteratorIsValid(iterator) != 0 else { return nil }
+    }
+    
+    drivers.values.forEach { IOObjectRetain($0) }
+    return drivers
+}
+
+private func driveIdentityChanged(_ d: drive, _ url: URL, _ disk: DADisk) -> Bool {
+    if d.path?.path != url.path {
+        return true
+    }
+    if let description = DADiskCopyDescription(disk) as? [String: AnyObject],
+       let kind = description[kDADiskDescriptionVolumeKindKey as String] as? String,
+       kind != d.fileSystem {
+        return true
+    }
+    return false
+}
+
+private func driveDetails(_ disk: DADisk, removableState: Bool) -> drive? {
+    var d: drive = drive()
+    
+    if let bsdName = DADiskGetBSDName(disk) {
+        d.BSDName = String(cString: bsdName)
+    }
+    
+    if let diskDescription = DADiskCopyDescription(disk) {
+        if let dict = diskDescription as? [String: AnyObject] {
+            if let removable = dict[kDADiskDescriptionMediaRemovableKey as String] as? Bool {
+                if removable {
+                    if !removableState {
+                        return nil
+                    }
+                    d.removable = true
+                }
+            }
+            
+            if let mediaUUID = dict[kDADiskDescriptionMediaUUIDKey as String], CFGetTypeID(mediaUUID) == CFUUIDGetTypeID() {
+                d.uuid = CFUUIDCreateString(kCFAllocatorDefault, (mediaUUID as! CFUUID)) as String
+            }
+            if let mediaName = dict[kDADiskDescriptionVolumeNameKey as String] as? String {
+                d.mediaName = mediaName
+                if d.mediaName == "Recovery" {
+                    return nil
+                }
+            }
+            if d.mediaName.isEmpty {
+                if let mediaName = dict[kDADiskDescriptionMediaNameKey as String] as? String {
+                    d.mediaName = mediaName
+                    if d.mediaName == "Recovery" {
+                        return nil
+                    }
+                }
+            }
+            if let deviceModel = dict[kDADiskDescriptionDeviceModelKey as String] as? String {
+                d.model = deviceModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if let deviceProtocol = dict[kDADiskDescriptionDeviceProtocolKey as String] as? String {
+                d.connectionType = deviceProtocol
+            }
+            if let volumePath = dict[kDADiskDescriptionVolumePathKey as String] {
+                if let url = volumePath as? NSURL {
+                    d.path = url as URL
+                    
+                    if let components = url.pathComponents {
+                        d.root = components.count == 1
+                        
+                        if components.count > 1 && components[1] == "Volumes" {
+                            if let name: String = url.lastPathComponent, !name.isEmpty {
+                                d.mediaName = name
+                            }
+                        }
+                    }
+                }
+            }
+            if let volumeKind = dict[kDADiskDescriptionVolumeKindKey as String] as? String {
+                d.fileSystem = volumeKind
+            }
+            if let writable = dict[kDADiskDescriptionMediaWritableKey as String] as? Bool {
+                d.writable = writable
+            }
+            if let encrypted = dict[kDADiskDescriptionMediaEncryptedKey as String] as? Bool {
+                d.encrypted = encrypted
+            }
+        }
+    }
+    
+    if d.path == nil {
+        return nil
+    }
+    if d.uuid.isEmpty || d.uuid == "00000000-0000-0000-0000-000000000000" {
+        d.uuid = d.BSDName
+    }
+    
+    return d
 }
 
 struct io {
@@ -239,7 +535,7 @@ public class ProcessReader: Reader<[Disk_process]> {
     }
     
     public override func read() {
-        guard self.numberOfProcesses != 0, let output = runProcess(path: "/bin/ps", args: ["-Aceo pid,comm", "-r"]) else { return }
+        guard self.numberOfProcesses != 0, let output = processList(path: "/bin/ps", arguments: ["-Aceo pid,comm", "-r"], timeout: 10) else { return }
         
         var snapshot = self.list
         var processes: [Disk_process] = []
@@ -293,30 +589,9 @@ public class ProcessReader: Reader<[Disk_process]> {
     }
 }
 
-private func runProcess(path: String, args: [String] = []) -> String? {
-    let task = Process()
-    task.executableURL = URL(fileURLWithPath: path)
-    task.arguments = args
-    
-    let outputPipe = Pipe()
-    defer {
-        outputPipe.fileHandleForReading.closeFile()
-    }
-    task.standardOutput = outputPipe
-    
-    do {
-        try task.run()
-    } catch {
-        return nil
-    }
-    
-    let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
-    // ps truncates comm to 16 bytes, which can split a multibyte character.
-    return String(decoding: outputData, as: UTF8.self)
-}
-
 internal class SMARTReader: Reader<Disks> {
-    internal var list: Disks = Disks()
+    private let readLock = NSLock()
+    private let list = Disks()
     
     private var SMART: Bool {
         Store.shared.bool(key: "\(ModuleType.disk.stringValue)_SMART", defaultValue: true)
@@ -327,50 +602,78 @@ internal class SMARTReader: Reader<Disks> {
     
     private var smartTotals: [String: (read: Int64, written: Int64)] = [:]
     private var smartEnableAttempted: Set<String> = []
-    private var identities: [String: DiskIdentity] = [:]
     
     override func setup() {
         self.setInterval(Store.shared.int(key: "\(ModuleType.disk.stringValue)_updateSMARTInterval", defaultValue: 30))
     }
     
     public override func read() {
-        guard self.SMART, let snapshot = DiskDiscovery.shared.snapshot() else { return }
-        let removable = Store.shared.bool(key: "Disk_removable", defaultValue: false)
-        let records = snapshot.filter { $0.visible && (!$0.drive.removable || removable) }
-        let next = Disks()
-        var identities: [String: DiskIdentity] = [:]
-        for record in records {
-            var disk = record.drive
-            if self.identities[disk.BSDName] != record.identity {
-                self.smartTotals.removeValue(forKey: disk.BSDName)
-                self.smartEnableAttempted.remove(disk.BSDName)
-            }
-            disk.smart = self.getSMARTDetails(for: disk.BSDName, expectedMediaID: record.identity.mediaID)
-            identities[disk.BSDName] = record.identity
-            next.append(disk)
+        self.readLock.lock()
+        defer { self.readLock.unlock() }
+        
+        guard self.SMART else { return }
+        
+        let keys: [URLResourceKey] = [.volumeNameKey]
+        let removableState = Store.shared.bool(key: "Disk_removable", defaultValue: false)
+        guard let paths = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) else {
+            return
         }
-        self.identities = identities
-        self.smartTotals = self.smartTotals.filter { identities[$0.key] != nil }
-        self.smartEnableAttempted = self.smartEnableAttempted.filter { identities[$0] != nil }
-        next.sort()
-        self.list = next
-        self.callback(next)
+        
+        guard let session = DASessionCreate(kCFAllocatorDefault) else {
+            error("cannot create a DASessionCreate()", log: self.log)
+            return
+        }
+        
+        var active: [String] = []
+        for url in paths {
+            if url.pathComponents.count == 1 || (url.pathComponents.count > 1 && url.pathComponents[1] == "Volumes") {
+                if let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL) {
+                    if let diskName = DADiskGetBSDName(disk) {
+                        let BSDName: String = String(cString: diskName)
+                        active.append(BSDName)
+                        
+                        if let d = self.list.first(where: { $0.BSDName == BSDName}), let idx = self.list.index(where: { $0.BSDName == BSDName}) {
+                            if d.removable && !removableState {
+                                self.list.remove(at: idx)
+                                continue
+                            }
+                            
+                            if driveIdentityChanged(d, url, disk) {
+                                self.list.remove(at: idx)
+                            } else {
+                                self.list.updateSMARTData(idx, smart: self.getSMARTDetails(for: BSDName))
+                                continue
+                            }
+                        }
+                        
+                        if var d = driveDetails(disk, removableState: removableState) {
+                            d.smart = self.getSMARTDetails(for: BSDName)
+                            self.list.append(d)
+                            self.list.sort()
+                        }
+                    }
+                }
+            }
+        }
+        
+        active.difference(from: self.list.map{ $0.BSDName }).forEach { (BSDName: String) in
+            if let idx = self.list.index(where: { $0.BSDName == BSDName }) {
+                self.list.remove(at: idx)
+                self.smartTotals.removeValue(forKey: BSDName)
+                self.smartEnableAttempted.remove(BSDName)
+            }
+        }
+        
+        self.callback(Disks(self.list.array))
     }
-
-    private func getSMARTDetails(for BSDName: String, expectedMediaID: UInt64?) -> smart_t? {
+    
+    private func getSMARTDetails(for BSDName: String) -> smart_t? {
         guard self.SMART else { return nil }
         
         var disk = IOServiceGetMatchingService(kIOMainPortDefault, IOBSDNameMatching(kIOMainPortDefault, 0, BSDName.cString(using: .utf8)))
         guard disk != kIOReturnSuccess else { return nil }
         defer { IOObjectRelease(disk) }
-        if let expectedMediaID {
-            var id: UInt64 = 0
-            guard IORegistryEntryGetRegistryEntryID(disk, &id) == KERN_SUCCESS, id == expectedMediaID else {
-                DiskDiscovery.shared.invalidate()
-                return nil
-            }
-        }
-
+        
         while IOObjectConformsTo(disk, kIOBlockStorageDeviceClass) == 0 {
             var parent: io_registry_entry_t = 0
             let error = IORegistryEntryGetParentEntry(disk, kIOServicePlane, &parent)
@@ -429,7 +732,7 @@ internal class SMARTReader: Reader<Disks> {
         let bytesPerDataUnit: Int64 = 512 * 1000
         let (totalRead, readOverflow) = self.extractUInt128(smartData.data_units_read).multipliedReportingOverflow(by: bytesPerDataUnit)
         let (totalWritten, writtenOverflow) = self.extractUInt128(smartData.data_units_written).multipliedReportingOverflow(by: bytesPerDataUnit)
-
+        
         let powerCycles = withUnsafeBytes(of: smartData.power_cycles) { $0.load(as: UInt32.self) }
         let powerOnHours = withUnsafeBytes(of: smartData.power_on_hours) { $0.load(as: UInt32.self) }
         let unsafeShutdowns = withUnsafeBytes(of: smartData.unsafe_shutdowns) { $0.load(as: UInt32.self) }

@@ -14,20 +14,20 @@ import Carbon
 
 internal final class RegexCache {
     static let shared = RegexCache()
-
+    
     private var cache: [String: NSRegularExpression] = [:]
     private let lock = NSLock()
-
+    
     func regex(_ pattern: String, options: NSRegularExpression.Options = []) -> NSRegularExpression? {
         let key = "\(options.rawValue):\(pattern)"
-
+        
         self.lock.lock()
         defer { self.lock.unlock() }
-
+        
         if let cached = self.cache[key] {
             return cached
         }
-
+        
         guard let regex = try? NSRegularExpression(pattern: pattern, options: options) else {
             return nil
         }
@@ -48,7 +48,7 @@ internal final class FormatterCache {
         if bytes == 0 {
             return "0 KB"
         }
-
+        
         self.lock.lock()
         defer { self.lock.unlock() }
         
@@ -65,22 +65,22 @@ internal final class FormatterCache {
         return formatter.string(fromByteCount: bytes)
     }
     
-    func decimal(_ value: Double, maximumFractionDigits: Int) -> String? {
+    func decimal(_ value: Double, fractionDigits: Int) -> String? {
         self.lock.lock()
         defer { self.lock.unlock() }
         
         let formatter: NumberFormatter
-        if let cached = self.number[maximumFractionDigits] {
+        if let cached = self.number[fractionDigits] {
             formatter = cached
         } else {
             formatter = NumberFormatter()
             formatter.numberStyle = .decimal
             formatter.decimalSeparator = "."
             formatter.usesGroupingSeparator = false
-            formatter.minimumFractionDigits = 0
-            formatter.maximumFractionDigits = maximumFractionDigits
+            formatter.minimumFractionDigits = fractionDigits
+            formatter.maximumFractionDigits = fractionDigits
             
-            self.number[maximumFractionDigits] = formatter
+            self.number[fractionDigits] = formatter
         }
         return formatter.string(from: NSNumber(value: value))
     }
@@ -170,7 +170,7 @@ extension String: @retroactive LocalizedError {
     public var errorDescription: String? { return self }
     
     public var digits: String {
-        return components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
+        return self.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()
     }
     
     public func widthOfString(usingFont font: NSFont) -> CGFloat {
@@ -189,7 +189,7 @@ extension String: @retroactive LocalizedError {
             return ("", self)
         }
         let range = NSRange(self.startIndex..., in: self)
-
+        
         if let match = regex.firstMatch(in: self, options: [], range: range) {
             if let range = Range(match.range, in: self) {
                 let cropped = String(self[range]).trimmingCharacters(in: .whitespaces)
@@ -198,21 +198,21 @@ extension String: @retroactive LocalizedError {
                 return (cropped, remaining.trimmingCharacters(in: .whitespaces))
             }
         }
-
+        
         return ("", self)
     }
-
+    
     public func find(pattern: String) -> String {
         guard let regex = RegexCache.shared.regex(pattern) else {
             return ""
         }
         let stringRange = NSRange(self.startIndex..., in: self)
-
+        
         if let searchRange = regex.firstMatch(in: self, options: [], range: stringRange),
            let matchRange = Range(searchRange.range, in: self) {
             return String(self[matchRange]).trimmingCharacters(in: .whitespaces)
         }
-
+        
         return ""
     }
     
@@ -246,7 +246,7 @@ extension String: @retroactive LocalizedError {
     }
     
     func removingWhitespaces() -> String {
-        return components(separatedBy: .whitespaces).joined()
+        return self.components(separatedBy: .whitespaces).joined()
     }
 }
 
@@ -367,7 +367,7 @@ public extension Double {
 
 public extension NSView {
     var isDarkMode: Bool {
-        switch effectiveAppearance.name {
+        switch self.effectiveAppearance.name {
         case .darkAqua, .vibrantDark, .accessibilityHighContrastDarkAqua, .accessibilityHighContrastVibrantDark:
             return true
         default:
@@ -610,7 +610,7 @@ public class TextView: NSTextField {
 
 public extension OperatingSystemVersion {
     func getFullVersion(separator: String = ".") -> String {
-        return "\(majorVersion)\(separator)\(minorVersion)\(separator)\(patchVersion)"
+        return "\(self.majorVersion)\(separator)\(self.minorVersion)\(separator)\(self.patchVersion)"
     }
 }
 
@@ -767,13 +767,13 @@ extension NSTextView {
 
 public extension Data {
     var socketAddress: sockaddr {
-        return withUnsafeBytes { $0.load(as: sockaddr.self) }
+        return self.withUnsafeBytes { $0.load(as: sockaddr.self) }
     }
 }
 
 public extension Date {
     func convertToTimeZone(_ timeZone: TimeZone) -> Date {
-        return addingTimeInterval(TimeInterval(timeZone.secondsFromGMT(for: self) - TimeZone.current.secondsFromGMT(for: self)))
+        return self.addingTimeInterval(TimeInterval(timeZone.secondsFromGMT(for: self) - TimeZone.current.secondsFromGMT(for: self)))
     }
     
     func currentTimeSeconds() -> Int {
@@ -829,6 +829,7 @@ public class KeyboardShartcutView: NSStackView {
     internal static let recordingChanged = Notification.Name("popupShortcutRecordingChanged")
     
     private let callback: (_ value: [UInt16]) -> Void
+    private let modifierKeys: [UInt16]?
     
     private var startIcon: NSImage { iconFromSymbol(name: "record.circle", scale: .large) }
     private var stopIcon: NSImage { iconFromSymbol(name: "stop.circle.fill", scale: .large) }
@@ -842,9 +843,10 @@ public class KeyboardShartcutView: NSStackView {
     private var pendingValue: [UInt16] = []
     private var monitor: Any? = nil
     
-    public init(callback: @escaping (_ value: [UInt16]) -> Void, value: [UInt16]) {
+    public init(callback: @escaping (_ value: [UInt16]) -> Void, value: [UInt16], modifierKeys: [UInt16]? = nil) {
         self.callback = callback
         self.value = value
+        self.modifierKeys = modifierKeys
         
         super.init(frame: NSRect.zero)
         self.orientation = .horizontal
@@ -855,8 +857,8 @@ public class KeyboardShartcutView: NSStackView {
         valueField.textColor = .textColor
         valueField.alignment = .center
         
-        let startButton = buttonIconView(#selector(self.startListening), icon: self.startIcon, height: 15)
-        let stopButton = buttonIconView(#selector(self.stopListening), icon: self.stopIcon, height: 15)
+        let startButton = self.buttonIconView(#selector(self.startListening), icon: self.startIcon, height: 15)
+        let stopButton = self.buttonIconView(#selector(self.stopListening), icon: self.stopIcon, height: 15)
         
         self.addArrangedSubview(valueField)
         self.addArrangedSubview(startButton)
@@ -889,12 +891,14 @@ public class KeyboardShartcutView: NSStackView {
         let monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
             guard let self, event.window == self.window else { return event }
             self.handleKeyEvent(event)
-            return event.type == .keyDown ? nil : event
+            return self.modifierKeys == nil && event.type == .keyDown ? nil : event
         }
         guard let monitor else { return }
         self.monitor = monitor
         NotificationCenter.default.addObserver(self, selector: #selector(self.cancelListening), name: NSWindow.didResignKeyNotification, object: window)
-        NotificationCenter.default.post(name: Self.recordingChanged, object: true)
+        if self.modifierKeys == nil {
+            NotificationCenter.default.post(name: Self.recordingChanged, object: true)
+        }
         if let btn = self.stopButton {
             self.startButton?.removeFromSuperview()
             self.addArrangedSubview(btn)
@@ -925,19 +929,27 @@ public class KeyboardShartcutView: NSStackView {
         NSEvent.removeMonitor(monitor)
         self.monitor = nil
         NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
-        NotificationCenter.default.post(name: Self.recordingChanged, object: false)
+        if self.modifierKeys == nil {
+            NotificationCenter.default.post(name: Self.recordingChanged, object: false)
+        }
     }
     
     private func handleKeyEvent(_ event: NSEvent) {
         if self.pendingValue.isEmpty { self.pendingValue = self.value }
+        if self.modifierKeys != nil && event.type != .flagsChanged { return }
         
+        let previousCount = self.keyCodes.count
         self.keyCodes = []
         if event.modifierFlags.contains(.control) { self.keyCodes.append(59) }
         if event.modifierFlags.contains(.shift) { self.keyCodes.append(60) }
         if event.modifierFlags.contains(.command) { self.keyCodes.append(55) }
         if event.modifierFlags.contains(.option) { self.keyCodes.append(58) }
         
-        if event.type == .keyDown {
+        if let modifierKeys = self.modifierKeys {
+            if !self.keyCodes.isEmpty && self.keyCodes.count >= previousCount && self.keyCodes.allSatisfy({ modifierKeys.contains($0) }) {
+                self.pendingValue = self.keyCodes
+            }
+        } else if event.type == .keyDown {
             self.keyCodes.append(event.keyCode)
             guard PopupHotKey(self.keyCodes) != nil else {
                 self.pendingValue = self.value
@@ -947,7 +959,7 @@ public class KeyboardShartcutView: NSStackView {
             self.pendingValue = self.keyCodes
         }
         
-        let list = self.keyCodes.isEmpty ? self.pendingValue : self.keyCodes
+        let list = self.modifierKeys != nil || self.keyCodes.isEmpty ? self.pendingValue : self.keyCodes
         self.valueField?.stringValue = self.parseValue(list)
     }
     

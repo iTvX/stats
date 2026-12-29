@@ -9,7 +9,7 @@
 import Cocoa
 import Kit
 
-public struct CPU_Load: Codable, RemoteType {
+public struct CPU_Load: Codable, RemoteType, HistoryValues {
     public var totalUsage: Double = 0
     var usagePerCore: [Double] = []
     var usageECores: Double? = nil
@@ -20,13 +20,17 @@ public struct CPU_Load: Codable, RemoteType {
     var userLoad: Double = 0
     var idleLoad: Double = 0
     
-    public func remote() -> Data? {
-        var string = "1,1,\(self.totalUsage),\(self.usagePerCore.count),"
+    public var historyValues: [String: Double] {
+        ["usage": self.totalUsage]
+    }
+    
+    public func remote() -> String? {
+        var string = "1,1,\((self.totalUsage * 10000).rounded() / 10000),\(self.usagePerCore.count)"
         for c in self.usagePerCore {
-            string += "\(c),"
+            string += ",\((c * 10000).rounded() / 10000)"
         }
         string += "$"
-        return string.data(using: .utf8)
+        return string
     }
 }
 
@@ -48,9 +52,9 @@ public struct CPU_AverageLoad: Codable, RemoteType {
     var load5: Double = 0
     var load15: Double = 0
     
-    public func remote() -> Data? {
+    public func remote() -> String? {
         let string = "1,1,\(self.load1),\(self.load5),\(self.load15)$"
-        return string.data(using: .utf8)
+        return string
     }
 }
 
@@ -140,7 +144,7 @@ public class CPU: Module {
         )
         guard self.available else { return }
         
-        self.loadReader = LoadReader(.CPU) { [weak self] value in
+        self.loadReader = LoadReader(.CPU, history: true) { [weak self] value in
             self?.loadCallback(value)
         }
         self.processReader = ProcessReader(.CPU) { [weak self] value in
@@ -173,7 +177,7 @@ public class CPU: Module {
             guard let self else { return }
             self.popupView.numberOfProcessesUpdated()
             self.previewView.numberOfProcessesUpdated()
-            self.processReader?.refreshCommand()
+            self.processReader?.requestRead()
         }
         self.settingsView.setInterval = { [weak self] value in
             self?.loadReader?.setInterval(value)
@@ -199,6 +203,7 @@ public class CPU: Module {
         self.portalView.callback(value)
         self.notificationsView.loadCallback(value)
         self.previewView.loadCallback(value)
+        self.summaryCallback(value.totalUsage)
         
         self.menuBar.widgets.filter{ $0.isActive }.forEach { [self] (w: SWidget) in
             switch w.item {

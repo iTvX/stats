@@ -211,16 +211,6 @@ public class ChartView: NSView {
         self.layer?.add(transition, forKey: kCATransition)
     }
     
-    fileprivate func slideTransition(_ dx: CGFloat, duration: CFTimeInterval) {
-        guard dx != 0 else { return }
-        let animation = CABasicAnimation(keyPath: "transform.translation.x")
-        animation.fromValue = dx
-        animation.toValue = 0
-        animation.duration = duration
-        animation.timingFunction = CAMediaTimingFunction(name: .linear)
-        self.layer?.add(animation, forKey: "slide")
-    }
-    
     fileprivate func fadeOrDisplay() {
         self.onMain { [weak self] in
             guard let self, self.window?.isVisible ?? false else { return }
@@ -232,15 +222,101 @@ public class ChartView: NSView {
     }
 }
 
+public struct PreviewHistory {
+    let start: Date
+    let count: Int
+    var buckets: [HistoryBucket] = []
+    
+    init(hours: Int, now: Date) {
+        self.count = hours * 60
+        let minute = floor(now.timeIntervalSince1970 / 60)
+        self.start = Date(timeIntervalSince1970: (minute - Double(self.count - 1)) * 60)
+    }
+    
+    func points(_ field: String) -> [DoubleValue?] {
+        let path = "/field:\(DB.historyPath(field))"
+        var points = [DoubleValue?](repeating: nil, count: self.count)
+        for bucket in self.buckets {
+            let index = Int(bucket.timestamp.timeIntervalSince(self.start) / 60)
+            guard points.indices.contains(index), let value = bucket.values[path] else { continue }
+            points[index] = DoubleValue(value.average, at: bucket.timestamp)
+        }
+        return points
+    }
+}
+
+public final class LineChartData {
+    private let lock = NSLock()
+    private var history: ChartHistoryBuffer<DoubleValue>
+    
+    public init(capacity: Int) {
+        self.history = ChartHistoryBuffer(capacity: capacity, timestamp: { $0.ts })
+    }
+    
+    public var capacity: Int {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.history.capacity
+    }
+    
+    public func snapshot() -> [DoubleValue?] {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.history.orderedValues()
+    }
+    
+    public func append(_ value: DoubleValue) {
+        var value = value
+        if !value.value.isFinite {
+            let ts = value.ts
+            value = DoubleValue(0)
+            value.ts = ts
+        }
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.history.append(value)
+    }
+    
+    fileprivate func clear() {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.history = ChartHistoryBuffer(capacity: self.history.capacity, timestamp: { $0.ts })
+    }
+    
+    public func resize(_ capacity: Int) {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.history.resize(capacity)
+    }
+    
+    public func setPoints(_ points: [DoubleValue]) {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.history.replace(with: points)
+    }
+}
+
 public class LineChartView: ChartView {
+    private final class PlotView: NSView {
+        override func draw(_ dirtyRect: NSRect) {
+            super.draw(dirtyRect)
+            (self.superview as? LineChartView)?.drawChart()
+        }
+    }
+    
+    private let plot = PlotView()
+    private let minMaxLabel = NSTextField(labelWithString: "")
     private static let xLegendFont = NSFont.systemFont(ofSize: 9, weight: .light)
     private static let xLegendSampleWidth = "00:00:00".widthOfString(usingFont: xLegendFont)
     
     private let dateFormatter = DateFormatter()
     
     private let history: LineChartData
+    private var historicalPoints: [DoubleValue?]?
+    private var historyStart: Date?
     private var shadowPoints: [DoubleValue?] = []
     private var transparent: Bool = true
+    private var gradientFill: Bool = true
     private var flipY: Bool = false
     private var minMax: Bool = false
     private var color: NSColor
@@ -265,7 +341,7 @@ public class LineChartView: ChartView {
     
     public init(
         frame: NSRect = .zero,
-        num: Int,
+        num: Int = 60,
         suffix: String = "%",
         color: NSColor = .controlAccentColor,
         scale: Scale = .none,
@@ -274,7 +350,7 @@ public class LineChartView: ChartView {
         animation: Bool = true,
         history: LineChartData? = nil
     ) {
-        self.history = history ?? LineChartData(num: num)
+        self.history = history ?? LineChartData(capacity: num)
         self.suffix = suffix
         self.color = color
         self.scale = scale
@@ -283,6 +359,15 @@ public class LineChartView: ChartView {
         
         super.init(frame: frame, queueLabel: "eu.exelban.Stats.Charts.Line")
         self.animationEnabled = animation
+        
+        self.plot.frame = self.bounds
+        self.plot.autoresizingMask = [.width, .height]
+        self.plot.wantsLayer = true
+        self.addSubview(self.plot)
+        
+        self.minMaxLabel.font = NSFont.systemFont(ofSize: 9, weight: .light)
+        self.minMaxLabel.isHidden = true
+        self.addSubview(self.minMaxLabel)
         
         self.dateFormatter.dateFormat = "dd/MM HH:mm:ss"
         self.legendDateFormatter.dateFormat = "HH:mm:ss"
@@ -306,9 +391,14 @@ public class LineChartView: ChartView {
     public override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         
+        self.plot.needsDisplay = true
+    }
+    
+    internal func drawChart() {
         var originalPoints: [DoubleValue?] = []
         var shadowPoints: [DoubleValue?] = []
         var transparent: Bool = true
+        var gradientFill: Bool = true
         var flipY: Bool = false
         var minMax: Bool = false
         var color: NSColor = .controlAccentColor
@@ -321,9 +411,10 @@ public class LineChartView: ChartView {
         var fixedScale: Double = 1
         var zeroValue: Double = 0.01
         self.read {
-            originalPoints = self.orderedPointsLocked()
+            originalPoints = self.historicalPoints ?? self.history.snapshot()
             shadowPoints = self.shadowPoints
             transparent = self.transparent
+            gradientFill = self.gradientFill
             flipY = self.flipY
             minMax = self.minMax
             color = self.color
@@ -337,7 +428,7 @@ public class LineChartView: ChartView {
             zeroValue = self.zeroValue
         }
         
-        let points = stop ? shadowPoints : originalPoints
+        let points = self.stop ? shadowPoints : originalPoints
         guard let context = NSGraphicsContext.current?.cgContext, !points.isEmpty else { return }
         context.setShouldAntialias(true)
         var maxValue: Double = 0
@@ -350,10 +441,13 @@ public class LineChartView: ChartView {
         if !transparent {
             gradientColor = color.withAlphaComponent(0.8)
         }
-        let gradient = NSGradient(colors: [
+        if !gradientFill {
+            gradientColor = color
+        }
+        let gradient = gradientFill ? NSGradient(colors: [
             gradientColor.withAlphaComponent(0.5),
             gradientColor.withAlphaComponent(1.0)
-        ])
+        ]) : nil
         
         let offset: CGFloat = 1 / (NSScreen.main?.backingScaleFactor ?? 1)
         let xLegendHeight: CGFloat = xLegend ? 14 : 0
@@ -366,7 +460,7 @@ public class LineChartView: ChartView {
         var lines: [[CGPoint]] = []
         var line: [CGPoint] = []
         var list: [(value: DoubleValue, point: CGPoint)] = []
-        let needList = xLegend || (isTooltipEnabled && self.cursor != nil)
+        let needList = (xLegend && self.historyStart == nil) || (isTooltipEnabled && self.cursor != nil)
         
         for (i, v) in points.enumerated() {
             guard let v else {
@@ -405,7 +499,7 @@ public class LineChartView: ChartView {
                 path.fill()
                 continue
             }
-
+            
             path = NSBezierPath()
             path.move(to: linePoints[0])
             for i in 1..<linePoints.count {
@@ -414,7 +508,7 @@ public class LineChartView: ChartView {
             lineColor.set()
             path.lineWidth = offset
             path.stroke()
-
+            
             path = path.copy() as! NSBezierPath
             path.line(to: CGPoint(x: linePoints[linePoints.count-1].x, y: zero))
             path.line(to: CGPoint(x: linePoints[0].x, y: zero))
@@ -427,50 +521,43 @@ public class LineChartView: ChartView {
             }
         }
         
-        if minMax {
-            let stringAttributes = [
-                NSAttributedString.Key.font: NSFont.systemFont(ofSize: 9, weight: .light),
-                NSAttributedString.Key.foregroundColor: isDarkMode ? NSColor.white : NSColor.textColor,
-                NSAttributedString.Key.paragraphStyle: NSMutableParagraphStyle()
-            ]
-            
-            var str: String = ""
-            let flatList = originalPoints.map{ $0?.value ?? 0 }
-            if let value = flatList.max() {
-                str = toolTipFunc != nil ? toolTipFunc!(DoubleValue(value)) : "\(Int(value.rounded(toPlaces: 2) * 100))\(suffix)"
-            }
-            let textWidth = str.widthOfString(usingFont: stringAttributes[NSAttributedString.Key.font] as! NSFont)
-            let y = flipY ? xLegendHeight + 1 : height + xLegendHeight - 9
-            let rect = CGRect(x: 1, y: y, width: textWidth, height: 8)
-            NSAttributedString.init(string: str, attributes: stringAttributes).draw(with: rect)
+        self.minMaxLabel.isHidden = !minMax || (self.historyStart != nil && lines.isEmpty)
+        if !self.minMaxLabel.isHidden {
+            self.minMaxLabel.stringValue = toolTipFunc?(DoubleValue(maxValue)) ?? "\(Int(maxValue.rounded(toPlaces: 2) * 100))\(suffix)"
+            self.minMaxLabel.textColor = self.isDarkMode ? .white : .textColor
+            self.minMaxLabel.sizeToFit()
+            let y = flipY ? xLegendHeight : height + xLegendHeight - self.minMaxLabel.frame.height
+            self.minMaxLabel.setFrameOrigin(NSPoint(x: 0, y: y))
         }
         
-        if xLegend, list.count >= 2 {
+        let legendCount = self.historyStart == nil ? list.count : points.count
+        if xLegend, legendCount >= 2 {
             let legendFont = LineChartView.xLegendFont
             let legendAttributes: [NSAttributedString.Key: Any] = [
                 .font: legendFont,
-                .foregroundColor: (isDarkMode ? NSColor.white : NSColor.textColor).withAlphaComponent(0.5)
+                .foregroundColor: (self.isDarkMode ? NSColor.white : NSColor.textColor).withAlphaComponent(0.5)
             ]
             
             let sampleWidth = LineChartView.xLegendSampleWidth
             let spacing: CGFloat = 8
             let maxLabels = max(2, Int(self.frame.width / (sampleWidth + spacing)))
             let count = min(maxLabels, 5)
-            let step = max(1, (list.count - 1) / (count - 1))
+            let step = max(1, (legendCount - 1) / (count - 1))
             var indices: [Int] = []
-            for i in stride(from: 0, to: list.count - 1, by: step) {
+            for i in stride(from: 0, to: legendCount - 1, by: step) {
                 indices.append(i)
             }
-            if indices.last != list.count - 1 {
-                indices.append(list.count - 1)
+            if indices.last != legendCount - 1 {
+                indices.append(legendCount - 1)
             }
             
             var lastMaxX: CGFloat = -.greatestFiniteMagnitude
             for idx in indices {
-                let item = list[idx]
-                let str = self.legendDateFormatter.string(from: item.value.ts)
+                let date = self.historyStart?.addingTimeInterval(Double(idx * 60)) ?? list[idx].value.ts
+                let position = self.historyStart == nil ? list[idx].point.x : yLegendWidth + CGFloat(idx) * xRatio
+                let str = self.legendDateFormatter.string(from: date)
                 let textWidth = str.widthOfString(usingFont: legendFont)
-                var x = item.point.x - textWidth / 2
+                var x = position - textWidth / 2
                 x = max(0, min(x, self.frame.width - textWidth))
                 guard x >= lastMaxX else { continue }
                 let attrStr = NSAttributedString(string: str, attributes: legendAttributes)
@@ -483,7 +570,7 @@ public class LineChartView: ChartView {
             let legendFont = NSFont.systemFont(ofSize: 9, weight: .light)
             let legendAttributes: [NSAttributedString.Key: Any] = [
                 .font: legendFont,
-                .foregroundColor: (isDarkMode ? NSColor.white : NSColor.textColor).withAlphaComponent(0.5)
+                .foregroundColor: (self.isDarkMode ? NSColor.white : NSColor.textColor).withAlphaComponent(0.5)
             ]
             
             let textHeight = legendFont.ascender - legendFont.descender
@@ -494,7 +581,7 @@ public class LineChartView: ChartView {
                 let lineY = xLegendHeight + height * CGFloat(step) / 100
                 
                 if xLegend {
-                    let gridColor = (isDarkMode ? NSColor.white : NSColor.black).withAlphaComponent(0.06)
+                    let gridColor = (self.isDarkMode ? NSColor.white : NSColor.black).withAlphaComponent(0.06)
                     gridColor.setStroke()
                     let line = NSBezierPath()
                     line.move(to: CGPoint(x: yLegendWidth, y: lineY))
@@ -524,6 +611,7 @@ public class LineChartView: ChartView {
             }
             
             if let over, let under {
+                if self.historyStart != nil && min(overDist, underDist) > xRatio / 2 { return }
                 let nearest = (overDist < underDist) ? over : under
                 let vLine = NSBezierPath()
                 vLine.move(to: CGPoint(x: nearest.point.x, y: xLegendHeight))
@@ -574,24 +662,31 @@ public class LineChartView: ChartView {
     
     public override func hitTest(_ point: NSPoint) -> NSView? {
         guard self.tooltipEnabledSnapshot else { return nil }
-        return super.hitTest(point)
+        return super.hitTest(point) == nil ? nil : self
     }
     
     public func addValue(_ value: DoubleValue) {
-        self.write { self.history.append(value) }
-        self.refresh()
+        self.history.append(value)
+        self.historyUpdated()
     }
-
-    /// Refresh a view backed by independently sampled history without adding
-    /// another sample. Hidden views leave all drawing and animation work idle.
-    public func refresh() {
+    
+    private func slideTransition(_ dx: CGFloat, duration: CFTimeInterval) {
+        guard dx != 0 else { return }
+        let animation = CABasicAnimation(keyPath: "transform.translation.x")
+        animation.fromValue = dx
+        animation.toValue = 0
+        animation.duration = duration
+        animation.timingFunction = CAMediaTimingFunction(name: .linear)
+        self.plot.layer?.add(animation, forKey: "slide")
+    }
+    
+    public func historyUpdated() {
         self.onMain { [weak self] in
-            guard let self, self.window?.isVisible ?? false else { return }
-            let state = self.read { (n: self.history.capacity, xLegend: self.xLegend, yLegend: self.yLegend) }
-            let dx = state.n > 1 ? (self.bounds.width - (state.yLegend ? 30 : 0)) / CGFloat(state.n - 1) : 0
-            // Legends share the layer with the plot and must remain stationary.
-            guard dx >= 1, !state.xLegend, !state.yLegend, !self.stop, self.animationsAllowed else {
-                self.layer?.removeAnimation(forKey: "slide")
+            guard let self, self.historicalPoints == nil, self.window?.isVisible ?? false else { return }
+            let state = self.read { (n: self.history.capacity, hasLegend: self.xLegend || self.yLegend) }
+            let dx = state.n > 1 ? self.bounds.width / CGFloat(state.n - 1) : 0
+            guard dx >= 1, !state.hasLegend, !self.stop, self.animationsAllowed else {
+                self.plot.layer?.removeAnimation(forKey: "slide")
                 self.lastSlideAt = 0
                 self.needsDisplay = true
                 return
@@ -602,13 +697,9 @@ public class LineChartView: ChartView {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             self.slideTransition(dx, duration: min(max(dt, 0.1), 1.0))
-            self.display()
+            self.plot.display()
             CATransaction.commit()
         }
-    }
-    
-    private func orderedPointsLocked() -> [DoubleValue?] {
-        self.history.snapshot()
     }
     
     public func addValue(_ value: Double) {
@@ -616,9 +707,9 @@ public class LineChartView: ChartView {
     }
     
     public func reinit(_ num: Int = 60) {
-        self.write { self.history.resize(num) }
+        self.history.resize(num)
         self.onMain { [weak self] in
-            self?.layer?.removeAnimation(forKey: "slide")
+            self?.plot.layer?.removeAnimation(forKey: "slide")
             self?.displayIfVisible()
         }
     }
@@ -632,10 +723,19 @@ public class LineChartView: ChartView {
         self.displayIfVisible()
     }
     
+    public func setHistory(_ history: PreviewHistory?, field: String) {
+        self.historicalPoints = history?.points(field)
+        self.historyStart = history?.start
+        self.legendDateFormatter.dateFormat = history == nil ? "HH:mm:ss" : "HH:mm"
+        self.plot.layer?.removeAnimation(forKey: "slide")
+        self.stop = false
+        self.needsDisplay = true
+    }
+    
     public func setPoints(_ newPoints: [DoubleValue]) {
-        self.write { self.history.replace(with: newPoints) }
+        self.history.setPoints(newPoints)
         self.onMain { [weak self] in
-            self?.layer?.removeAnimation(forKey: "slide")
+            self?.plot.layer?.removeAnimation(forKey: "slide")
             self?.displayIfVisible()
         }
     }
@@ -643,6 +743,12 @@ public class LineChartView: ChartView {
     public func setColor(_ newColor: NSColor) {
         guard self.read({ self.color }) != newColor else { return }
         self.write { self.color = newColor }
+        self.displayIfVisible()
+    }
+    
+    public func setGradientFill(_ newValue: Bool) {
+        guard self.read({ self.gradientFill }) != newValue else { return }
+        self.write { self.gradientFill = newValue }
         self.displayIfVisible()
     }
     
@@ -685,7 +791,7 @@ public class LineChartView: ChartView {
             self.yLegend = y
         }
         self.onMain { [weak self] in
-            self?.layer?.removeAnimation(forKey: "slide")
+            self?.plot.layer?.removeAnimation(forKey: "slide")
             self?.lastSlideAt = 0
             self?.displayIfVisible()
         }
@@ -693,19 +799,19 @@ public class LineChartView: ChartView {
     
     public override func mouseEntered(with event: NSEvent) {
         guard self.tooltipEnabledSnapshot else { return }
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     
     public override func mouseMoved(with event: NSEvent) {
         guard self.tooltipEnabledSnapshot else { return }
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     
     public override func mouseDragged(with event: NSEvent) {
         guard self.tooltipEnabledSnapshot else { return }
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     
@@ -717,13 +823,39 @@ public class LineChartView: ChartView {
     
     public override func mouseDown(with: NSEvent) {
         guard self.tooltipEnabledSnapshot else { return }
-        self.write { self.shadowPoints = self.orderedPointsLocked() }
+        let points = self.historicalPoints ?? self.history.snapshot()
+        self.write { self.shadowPoints = points }
         self.stop = true
     }
     
     public override func mouseUp(with: NSEvent) {
         guard self.tooltipEnabledSnapshot else { return }
         self.stop = false
+    }
+}
+
+public final class NetworkChartData {
+    fileprivate let input: LineChartData
+    fileprivate let output: LineChartData
+    
+    public init(capacity: Int) {
+        self.input = LineChartData(capacity: capacity)
+        self.output = LineChartData(capacity: capacity)
+    }
+    
+    public func append(upload: Double, download: Double, at date: Date = Date()) {
+        self.input.append(DoubleValue(download, at: date))
+        self.output.append(DoubleValue(upload, at: date))
+    }
+    
+    public func clear() {
+        self.input.clear()
+        self.output.clear()
+    }
+    
+    public func resize(_ capacity: Int) {
+        self.input.resize(capacity)
+        self.output.resize(capacity)
     }
 }
 
@@ -746,8 +878,7 @@ public class NetworkChartView: ChartView {
         scale: Scale = .none,
         fixedScale: Double = 1,
         animation: Bool = true,
-        inHistory: LineChartData? = nil,
-        outHistory: LineChartData? = nil
+        history: NetworkChartData? = nil
     ) {
         self.reversedOrder = reversedOrder
         
@@ -756,8 +887,8 @@ public class NetworkChartView: ChartView {
         let bottomFrame = NSRect(x: frame.origin.x, y: 0, width: frame.width, height: safeHeight/2)
         let inFrame = self.reversedOrder ? topFrame : bottomFrame
         let outFrame = self.reversedOrder ? bottomFrame : topFrame
-        self.inChart = LineChartView(frame: inFrame, num: num, color: inColor, scale: scale, fixedScale: fixedScale, zeroValue: 256.0, animation: animation, history: inHistory)
-        self.outChart = LineChartView(frame: outFrame, num: num, color: outColor, scale: scale, fixedScale: fixedScale, zeroValue: 256.0, animation: animation, history: outHistory)
+        self.inChart = LineChartView(frame: inFrame, num: num, color: inColor, scale: scale, fixedScale: fixedScale, zeroValue: 256.0, animation: animation, history: history?.input)
+        self.outChart = LineChartView(frame: outFrame, num: num, color: outColor, scale: scale, fixedScale: fixedScale, zeroValue: 256.0, animation: animation, history: history?.output)
         
         super.init(frame: frame, queueLabel: "eu.exelban.Stats.Charts.Network")
         
@@ -791,14 +922,19 @@ public class NetworkChartView: ChartView {
         self.write { self.speedUnit = newUnit }
     }
     
-    public func addValue(upload: Double, download: Double) {
-        self.inChart.addValue(DoubleValue(download))
-        self.outChart.addValue(DoubleValue(upload))
+    public func addValue(upload: Double, download: Double, at date: Date = Date()) {
+        self.inChart.addValue(DoubleValue(download, at: date))
+        self.outChart.addValue(DoubleValue(upload, at: date))
     }
-
-    public func refresh() {
-        self.inChart.refresh()
-        self.outChart.refresh()
+    
+    public func historyUpdated() {
+        self.inChart.historyUpdated()
+        self.outChart.historyUpdated()
+    }
+    
+    public func setHistory(_ history: PreviewHistory?, upload: String, download: String) {
+        self.inChart.setHistory(history, field: download)
+        self.outChart.setHistory(history, field: upload)
     }
     
     public func reinit(_ num: Int = 60) {
@@ -823,7 +959,7 @@ public class NetworkChartView: ChartView {
         self.inChart.setFlipY(!self.reversedOrder)
         self.outChart.setFlipY(self.reversedOrder)
         
-        let safeHeight = max(frame.height, 2)
+        let safeHeight = max(self.frame.height, 2)
         let topFrame = CGPoint(x: 0, y: safeHeight/2)
         let bottomFrame = CGPoint(x: 0, y: 0)
         self.inChart.setFrameOrigin(self.reversedOrder ? topFrame : bottomFrame)
@@ -963,7 +1099,7 @@ public class PieChartView: ChartView {
             style.alignment = .center
             let stringAttributes = [
                 NSAttributedString.Key.font: NSFont.systemFont(ofSize: 10, weight: .regular),
-                NSAttributedString.Key.foregroundColor: isDarkMode ? NSColor.white : NSColor.textColor,
+                NSAttributedString.Key.foregroundColor: self.isDarkMode ? NSColor.white : NSColor.textColor,
                 NSAttributedString.Key.paragraphStyle: style
             ]
             
@@ -972,19 +1108,19 @@ public class PieChartView: ChartView {
             let str = NSAttributedString.init(string: text, attributes: stringAttributes)
             str.draw(with: rect)
         } else if let value = value, drawValue {
-            let fontSize: CGFloat = min(15, 15 * pow(min(self.frame.width, self.frame.height) / 60, 1.7))
-            let font = NSFont.systemFont(ofSize: fontSize, weight: .regular)
+            let diameter = min(self.bounds.width, self.bounds.height)
+            let fontSize = diameter > 60 ? min(18, 15 + (diameter - 60) / 12) : 15 * pow(diameter / 60, 1.7)
+            let font = NSFont.systemFont(ofSize: fontSize, weight: diameter >= 80 ? .medium : .regular)
             let stringAttributes = [
                 NSAttributedString.Key.font: font,
-                NSAttributedString.Key.foregroundColor: isDarkMode ? NSColor.white : NSColor.textColor,
+                NSAttributedString.Key.foregroundColor: self.isDarkMode ? NSColor.white : NSColor.textColor,
                 NSAttributedString.Key.paragraphStyle: NSMutableParagraphStyle()
             ]
             
             let percentage = "\(Int(value.rounded(toPlaces: 2) * 100))%"
-            let width: CGFloat = percentage.widthOfString(usingFont: font)
-            let rect = CGRect(x: (self.frame.width-width)/2, y: (self.frame.height-fontSize*11/15)/2, width: width, height: fontSize*12/15)
             let str = NSAttributedString.init(string: percentage, attributes: stringAttributes)
-            str.draw(with: rect)
+            let size = str.size()
+            str.draw(at: CGPoint(x: centerPoint.x - size.width/2, y: centerPoint.y - size.height/2))
         }
     }
     
@@ -1154,7 +1290,7 @@ public class GaugeChartView: ChartView {
             let needleAngle = (range.start + range.end) / 2
             let needleEndSize: CGFloat = 2
             let needleLength = radius - arcWidth/2 - 1
-
+            
             let tip = CGPoint(
                 x: centerPoint.x + needleLength * cos(needleAngle),
                 y: centerPoint.y + needleLength * sin(needleAngle)
@@ -1168,13 +1304,13 @@ public class GaugeChartView: ChartView {
                 x: centerPoint.x - needleEndSize * cos(perpAngle),
                 y: centerPoint.y - needleEndSize * sin(perpAngle)
             )
-
+            
             let needlePath = NSBezierPath()
             needlePath.move(to: tip)
             needlePath.line(to: base1)
             needlePath.line(to: base2)
             needlePath.close()
-
+            
             let needleCirclePath = NSBezierPath(
                 roundedRect: NSRect(
                     x: centerPoint.x - needleEndSize,
@@ -1186,7 +1322,7 @@ public class GaugeChartView: ChartView {
                 yRadius: needleEndSize * 2
             )
             needleCirclePath.close()
-
+            
             NSColor.systemBlue.setFill()
             needlePath.fill()
             needleCirclePath.fill()
@@ -1197,7 +1333,7 @@ public class GaugeChartView: ChartView {
             style.alignment = .center
             let stringAttributes = [
                 NSAttributedString.Key.font: NSFont.systemFont(ofSize: 10, weight: .medium),
-                NSAttributedString.Key.foregroundColor: isDarkMode ? NSColor.white : NSColor.textColor,
+                NSAttributedString.Key.foregroundColor: self.isDarkMode ? NSColor.white : NSColor.textColor,
                 NSAttributedString.Key.paragraphStyle: style
             ]
             let str = NSAttributedString(string: title, attributes: stringAttributes)
@@ -1272,7 +1408,7 @@ public class ColumnChartView: ChartView {
                 roundedRect: NSRect(x: x, y: 0, width: partitionSize.width, height: partitionSize.height),
                 xRadius: radius, yRadius: radius
             )
-            NSColor.underPageBackgroundColor.withAlphaComponent(0.25).setFill()
+            NSColor.underPageBackgroundColor.withAlphaComponent(0.75).setFill()
             track.fill()
             track.close()
             
@@ -1316,15 +1452,15 @@ public class ColumnChartView: ChartView {
     }
     
     public override func mouseEntered(with event: NSEvent) {
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     public override func mouseMoved(with event: NSEvent) {
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     public override func mouseDragged(with event: NSEvent) {
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     public override func mouseExited(with event: NSEvent) {
@@ -1348,20 +1484,186 @@ public class ColumnChartView: ChartView {
     }
 }
 
+public final class BatteryChartData {
+    private let lock = NSLock()
+    fileprivate struct Sample {
+        let ts: Date
+        let value: Double
+        let charging: Bool
+        let connected: Bool
+    }
+    
+    fileprivate let duration: TimeInterval = 10*60
+    private let sampleLifetime: TimeInterval = 10
+    private var points: [Sample] = []
+    
+    public init() {}
+    
+    public func append(_ value: Double, charging: Bool, connected: Bool, at date: Date = Date()) {
+        guard value.isFinite, date.timeIntervalSince1970.isFinite else { return }
+        let sample = Sample(ts: date, value: min(max(value, 0), 1), charging: connected && charging, connected: connected)
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        let cutoff = date.addingTimeInterval(-self.duration-self.sampleLifetime)
+        self.points.removeAll{ $0.ts < cutoff || $0.ts.timeIntervalSinceReferenceDate >= date.timeIntervalSinceReferenceDate }
+        self.points.append(sample)
+    }
+    
+    fileprivate func history(at date: Date) -> [(sample: Sample, end: Date)] {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        let points = self.points.filter{ $0.ts.timeIntervalSinceReferenceDate <= date.timeIntervalSinceReferenceDate }
+        let cutoff = date.addingTimeInterval(-self.duration)
+        return points.enumerated().compactMap { (index, sample) in
+            let next = index+1 < points.count ? points[index+1].ts : date
+            let end = min(next, sample.ts.addingTimeInterval(self.sampleLifetime))
+            guard end.timeIntervalSinceReferenceDate >= cutoff.timeIntervalSinceReferenceDate else { return nil }
+            return (sample, end)
+        }
+    }
+    
+}
+
+public class BatteryChartView: ChartView {
+    private let history: BatteryChartData
+    private var cursor: CGPoint? = nil
+    private let dateFormatter = DateFormatter()
+    
+    public init(frame: NSRect = .zero, history: BatteryChartData = BatteryChartData()) {
+        self.history = history
+        super.init(frame: frame, queueLabel: "eu.exelban.Stats.Charts.Battery")
+        self.dateFormatter.dateFormat = "HH:mm:ss"
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    public func historyUpdated() {
+        self.displayIfVisible()
+    }
+    
+    public func addValue(_ value: Double, charging: Bool, connected: Bool, at date: Date = Date()) {
+        self.history.append(value, charging: charging, connected: connected, at: date)
+        self.displayIfVisible()
+    }
+    
+    public override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        
+        let plot = NSRect(x: 6, y: 6, width: self.bounds.width-12, height: self.bounds.height-12)
+        guard plot.width > 0, plot.height > 0 else { return }
+        let now = Date()
+        let start = now.addingTimeInterval(-self.history.duration)
+        let history = self.history.history(at: now)
+        
+        func x(_ date: Date) -> CGFloat {
+            plot.minX + CGFloat(max(0, min(date.timeIntervalSince(start)/self.history.duration, 1))) * plot.width
+        }
+        
+        var periods: [(start: Date, end: Date)] = []
+        for (sample, end) in history where sample.charging && end > sample.ts {
+            if let last = periods.last, last.end == sample.ts {
+                periods[periods.count-1].end = end
+            } else {
+                periods.append((sample.ts, end))
+            }
+        }
+        for period in periods {
+            let width = x(period.end)-x(period.start)
+            NSColor.systemGreen.withAlphaComponent(0.15).setFill()
+            NSBezierPath(rect: NSRect(x: x(period.start), y: plot.minY, width: width, height: plot.height)).fill()
+        }
+        
+        let count = 60
+        let step = plot.width / CGFloat(count)
+        NSColor.systemGray.withAlphaComponent(0.1).setFill()
+        for index in 0..<count {
+            let rect = NSRect(x: plot.minX + CGFloat(index)*step + 0.5, y: plot.minY, width: max(0.5, step-1), height: plot.height)
+            NSBezierPath(roundedRect: rect, xRadius: rect.width/2, yRadius: rect.width/2).fill()
+        }
+        
+        var columns: [BatteryChartData.Sample?] = Array(repeating: nil, count: count)
+        for (sample, _) in history where sample.ts.timeIntervalSinceReferenceDate >= start.timeIntervalSinceReferenceDate {
+            let index = min(count-1, Int(sample.ts.timeIntervalSince(start)/self.history.duration * Double(count)))
+            columns[index] = sample
+        }
+        NSColor.systemGreen.setFill()
+        for (index, sample) in columns.enumerated() {
+            guard let sample, sample.value > 0 else { continue }
+            let rect = NSRect(x: plot.minX + CGFloat(index)*step + 0.5, y: plot.minY, width: max(0.5, step-1), height: plot.height*sample.value)
+            NSBezierPath(roundedRect: rect, xRadius: rect.width/2, yRadius: min(rect.width/2, rect.height/2)).fill()
+        }
+        
+        if let cursor = self.cursor, cursor.x >= plot.minX, cursor.x < plot.maxX {
+            let index = Int((cursor.x-plot.minX)/step)
+            if let sample = columns[index] {
+                let status = sample.charging ? "Charging" : (sample.connected ? "Plugged in" : "On battery")
+                drawToolTip(self.bounds, cursor, value: "\(Int((sample.value*100).rounded()))% · \(localizedString(status))", subtitle: self.dateFormatter.string(from: sample.ts))
+            }
+        }
+    }
+    
+    public override func mouseEntered(with event: NSEvent) {
+        self.cursor = self.convert(event.locationInWindow, from: nil)
+        self.needsDisplay = true
+    }
+    public override func mouseMoved(with event: NSEvent) {
+        self.cursor = self.convert(event.locationInWindow, from: nil)
+        self.needsDisplay = true
+    }
+    public override func mouseExited(with event: NSEvent) {
+        self.cursor = nil
+        self.needsDisplay = true
+    }
+    
+    public override func updateTrackingAreas() {
+        self.trackingAreas.forEach({ self.removeTrackingArea($0) })
+        self.addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.activeAlways, .mouseEnteredAndExited, .mouseMoved, .inVisibleRect],
+            owner: self, userInfo: nil
+        ))
+        super.updateTrackingAreas()
+    }
+}
+
+public final class GridChartData {
+    private let lock = NSLock()
+    private var values: [DoubleValue?]
+    
+    public init(capacity: Int) {
+        self.values = Array(repeating: nil, count: max(capacity, 1))
+    }
+    
+    public func snapshot() -> [DoubleValue?] {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.values
+    }
+    
+    public func append(_ value: Bool, at date: Date = Date()) {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.values.removeFirst()
+        self.values.append(DoubleValue(value ? 1 : 0, at: date))
+    }
+}
+
 public class GridChartView: ChartView {
     private let okColor: NSColor = .systemGreen
     private let notOkColor: NSColor = .systemRed
     private let inactiveColor: NSColor = .underPageBackgroundColor.withAlphaComponent(0.4)
     
-    private let history: StatusChartData
+    private let history: GridChartData
     private let grid: (rows: Int, columns: Int)
     
     private let dateFormatter = DateFormatter()
     private var cursor: NSPoint? = nil
     
-    public init(frame: NSRect = .zero, grid: (rows: Int, columns: Int), history: StatusChartData? = nil) {
+    public init(frame: NSRect = .zero, grid: (rows: Int, columns: Int), history: GridChartData? = nil) {
+        self.history = history ?? GridChartData(capacity: grid.rows * grid.columns)
         self.grid = grid
-        self.history = history ?? StatusChartData(num: max(grid.rows * grid.columns, 1))
         super.init(frame: frame, queueLabel: "eu.exelban.Stats.Charts.Grid")
         
         self.dateFormatter.dateFormat = "HH:mm:ss"
@@ -1379,15 +1681,10 @@ public class GridChartView: ChartView {
     
     public override func draw(_ dirtyRect: NSRect) {
         var grid: (rows: Int, columns: Int) = (0, 0)
-        var values: [ColorValue?] = []
+        var values: [DoubleValue?] = []
         self.read {
             grid = self.grid
-            values = self.history.snapshot(count: self.grid.rows * self.grid.columns).map { sample in
-                guard let sample else { return nil }
-                var value = ColorValue(sample.value, color: sample.value == 1 ? self.okColor : self.notOkColor)
-                value.ts = sample.ts
-                return value
-            }
+            values = self.history.snapshot()
         }
         
         let spacing: CGFloat = 2
@@ -1398,14 +1695,14 @@ public class GridChartView: ChartView {
         var origin: CGPoint = CGPoint(x: 0, y: (size.height + spacing) * CGFloat(grid.columns - 1))
         
         let cursor = self.cursor
-        var hovered: ColorValue? = nil
+        var hovered: DoubleValue? = nil
         
         var i: Int = 0
         for _ in 0..<grid.columns {
             for _ in 0..<grid.rows {
                 let rect = NSRect(origin: origin, size: size)
                 let box = NSBezierPath(roundedRect: rect, xRadius: 1, yRadius: 1)
-                (values[i]?.color ?? self.inactiveColor).setFill()
+                (values[i].map { $0.value > 0 ? self.okColor : self.notOkColor } ?? self.inactiveColor).setFill()
                 box.fill()
                 box.close()
                 if let c = cursor, rect.contains(c), let v = values[i] {
@@ -1424,22 +1721,22 @@ public class GridChartView: ChartView {
         }
     }
     
-    public func addValue(_ value: Bool) {
-        self.write { self.history.append(value) }
+    public func historyUpdated() {
         self.displayIfVisible()
     }
-
-    public func refresh() {
+    
+    public func addValue(_ value: Bool, at date: Date = Date()) {
+        self.history.append(value, at: date)
         self.displayIfVisible()
     }
     
     public override func mouseEntered(with event: NSEvent) {
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     
     public override func mouseMoved(with event: NSEvent) {
-        self.cursor = convert(event.locationInWindow, from: nil)
+        self.cursor = self.convert(event.locationInWindow, from: nil)
         self.needsDisplay = true
     }
     
@@ -1516,7 +1813,7 @@ public class BarChartView: ChartView {
             let rect: NSRect = isHorizontal
                 ? NSRect(x: offset, y: (self.frame.height - barSize) / 2, width: segmentLength, height: barSize)
                 : NSRect(x: (self.frame.width - barSize) / 2, y: offset, width: barSize, height: segmentLength)
-            
+                
             let path = NSBezierPath(rect: rect)
             color.setFill()
             path.fill()

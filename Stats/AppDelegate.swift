@@ -86,11 +86,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         self.defaultValues()
         self.icon()
         
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForAppPause), name: .pause, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(handleToggleSettings), name: .toggleSettings, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(handleRemoteAuthenticated), name: .remoteAuthenticated, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(handleRemoteUpdate), name: .remoteUpdate, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(handlePopupVisibility), name: .popupVisibilityChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForAppPause), name: .pause, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.handleToggleSettings), name: .toggleSettings, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.handleRemoteAuthenticated), name: .remoteAuthenticated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.handleRemoteUpdate), name: .remoteUpdate, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.handlePopupVisibility), name: .popupVisibilityChanged, object: nil)
         
         info("Stats started in \((startingPoint.timeIntervalSinceNow * -1).rounded(toPlaces: 4)) seconds")
         self.startTS = Date()
@@ -101,6 +101,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         modules.forEach{ $0.terminate() }
         DB.shared.flush()
         SystemStats.shared.terminate()
+    }
+    
+    func applicationDidUpdate(_ notification: Notification) {
+        self.updateDockIcon()
+    }
+    
+    internal func updateDockIcon() {
+        let showDockIcon = Store.shared.bool(key: "dockIcon", defaultValue: false) && NSApp.windows.contains {
+            $0.isMiniaturized || ($0.isVisible && $0.canBecomeMain)
+        }
+        let policy: NSApplication.ActivationPolicy = showDockIcon ? .regular : .accessory
+        if NSApp.activationPolicy() != policy {
+            NSApp.setActivationPolicy(policy)
+        }
     }
     
     deinit {
@@ -150,7 +164,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     
     private func showSettingsIfNoActiveWidgets() {
         if self.pauseState { return }
-        let hasActive = modules.contains(where: { $0.enabled != false && $0.available != false && !$0.menuBar.widgets.filter({ $0.isActive }).isEmpty })
+        if Store.shared.bool(key: "CombinedModules", defaultValue: false), CombinedModulesWidget.current != .widgets { return }
+        let hasActive = modules.contains(where: { $0.enabled != false && $0.available != false && $0.menuBar.widgets.contains(where: { $0.isActive }) })
         if hasActive { return }
         self.ensureSettingsWindow().setIsVisible(true)
     }

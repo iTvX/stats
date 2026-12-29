@@ -13,6 +13,12 @@ import Cocoa
 import Kit
 
 internal class Preview: PreviewWrapper {
+    private let chartHistory = LineChartData(capacity: 600)
+    private var latestLoad: CPU_Load?
+    private var latestAverage: CPU_AverageLoad?
+    private var latestFrequency: CPU_Frequency?
+    private var latestProcesses: [TopProcess]?
+    
     private var initialized: Bool = false
     private var initializedAverage: Bool = false
     private var initializedFrequency: Bool = false
@@ -55,6 +61,7 @@ internal class Preview: PreviewWrapper {
     private var circle: PieChartView? = nil
     private var bar: BarChartView? = nil
     private var loadLineChart: LineChartView? = nil
+    private var historyControl: PreviewHistoryControl? = nil
     
     private var systemField: NSTextField? = nil
     private var userField: NSTextField? = nil
@@ -77,26 +84,65 @@ internal class Preview: PreviewWrapper {
     
     public init(_ module: ModuleType) {
         super.init(type: module)
-        
-        self.deferContent { [weak self] in self?.buildContent(module) }
     }
-
-    private func buildContent(_ module: ModuleType) {
+    
+    public override func loadContent() {
         self.addArrangedSubview(PreferencesSection([self.totalView()]))
-        self.addArrangedSubview(PreferencesSection(title: localizedString("Usage history"), [self.historyView()]))
+        
+        self.historyControl = PreviewHistoryControl(self.module, reader: LoadReader.self) { [weak self] history in
+            self?.loadLineChart?.setHistory(history, field: "usage")
+        }
+        self.addArrangedSubview(PreferencesSection(title: localizedString("Usage history"), accessory: self.historyControl, [self.historyView()]))
+        
         self.addArrangedSubview(PreferencesSection(title: localizedString("Load per core"), [self.coresView()]))
         
         let splitView = NSStackView()
         splitView.orientation = .horizontal
         splitView.distribution = .fillEqually
-        splitView.addArrangedSubview(PreferencesSection(title: localizedString("Average load"), [self.averageView()]))
-        splitView.addArrangedSubview(PreferencesSection(title: localizedString("Frequency"), [self.frequencyView()]))
+        splitView.alignment = .top
+        let average = self.averageView()
+        let frequency = self.frequencyView()
+        splitView.addArrangedSubview(PreferencesSection(title: localizedString("Average load"), [average]))
+        splitView.addArrangedSubview(PreferencesSection(title: localizedString("Frequency"), [frequency]))
+        average.heightAnchor.constraint(equalTo: frequency.heightAnchor).isActive = true
         
         self.addArrangedSubview(splitView)
         
         self.addArrangedSubview(self.topProcesses())
         
         self.addArrangedSubview(NSView())
+        
+        if let value = self.latestLoad { self.renderLoad(value) }
+        if let value = self.latestAverage { self.renderAverage(value) }
+        if let value = self.latestFrequency { self.renderFrequency(value) }
+        if let list = self.latestProcesses { self.renderProcesses(list) }
+    }
+    
+    public override func unloadContent() {
+        self.processes?.setLock(false)
+        self.arrangedSubviews.forEach { self.removeArrangedSubview($0) }
+        self.subviews.forEach { $0.removeFromSuperview() }
+        self.cores.removeAll()
+        self.circle = nil
+        self.bar = nil
+        self.loadLineChart = nil
+        self.historyControl = nil
+        self.systemField = nil
+        self.userField = nil
+        self.idleField = nil
+        self.average1Field = nil
+        self.average5Field = nil
+        self.average15Field = nil
+        self.coresFreqField = nil
+        self.eCoresFreqField = nil
+        self.sCoresFreqField = nil
+        self.pCoresFreqField = nil
+        self.processes = nil
+        self.processesSection = nil
+        self.initialized = false
+        self.initializedAverage = false
+        self.initializedFrequency = false
+        self.initializedProcesses = false
     }
     
     required init?(coder: NSCoder) {
@@ -193,7 +239,7 @@ internal class Preview: PreviewWrapper {
         view.spacing = Constants.Settings.margin*2
         view.heightAnchor.constraint(equalToConstant: 140).isActive = true
         
-        let chart = LineChartView(num: 600, history: self.history("usage", num: 600))
+        let chart = LineChartView(history: self.chartHistory)
         chart.setColor(self.chartColor)
         chart.setLegend(x: true, y: true)
         self.loadLineChart = chart
@@ -256,7 +302,7 @@ internal class Preview: PreviewWrapper {
     private func averageView() -> NSView {
         let view = NSStackView()
         view.orientation = .vertical
-        view.distribution = .fillEqually
+        view.distribution = .gravityAreas
         view.spacing = 2
         
         self.average1Field = previewRow(view, title: "\(localizedString("1 minute")):", value: "")
@@ -269,7 +315,7 @@ internal class Preview: PreviewWrapper {
     private func frequencyView() -> NSView {
         let view = NSStackView()
         view.orientation = .vertical
-        view.distribution = .fillEqually
+        view.distribution = .gravityAreas
         view.spacing = 2
         
         self.coresFreqField = previewRow(view, title: "\(localizedString("All cores")):", value: "")
@@ -306,7 +352,6 @@ internal class Preview: PreviewWrapper {
     }
     
     public func numberOfProcessesUpdated() {
-        guard self.isContentPrepared else { return }
         self.processes?.setLock(false)
         self.processes?.setNumberOfProcesses(self.numberOfProcesses)
         self.processesSection?.isHidden = self.numberOfProcesses == 0
@@ -314,108 +359,117 @@ internal class Preview: PreviewWrapper {
     }
     
     public func processCallback(_ list: [TopProcess]?) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            guard list != nil else { return }
-            if self.deferUpdate(key: "processCallback", priority: 0, action: { [weak self] in self?.processCallback(list) }) { return }
-            guard let list else { return }
-
-            guard self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initializedProcesses, let view = self.processes else { return }
+        guard let list else { return }
         
-            for i in 0..<view.count {
-                if list.indices.contains(i) {
-                    let process = list[i]
-                    view.set(i, process, [String(format: "%.1f%%", process.usage)], usage: ColorValue(process.usage / 100, color: self.chartColor))
-                } else {
-                    view.set(i, nil, [])
-                }
-            }
-            self.initializedProcesses = true
-
+        DispatchQueue.main.async(execute: {
+            self.latestProcesses = list
+            guard self.contentLoaded else { return }
+            self.renderProcesses(list)
         })
     }
     
-    internal func loadCallback(_ value: CPU_Load, recordHistory: Bool = true) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if recordHistory {
-                self.history("usage", num: 600).append(DoubleValue(value.totalUsage))
+    private func renderProcesses(_ list: [TopProcess]) {
+        guard (self.window?.isVisible ?? false) || !self.initializedProcesses, let view = self.processes else { return }
+        
+        for i in 0..<view.count {
+            if list.indices.contains(i) {
+                let process = list[i]
+                view.set(i, process, [String(format: "%.1f%%", process.usage)], usage: ColorValue(process.usage / 100, color: self.chartColor))
+            } else {
+                view.set(i, nil, [])
             }
-            if self.deferUpdate(key: "loadCallback", priority: 0, action: { [weak self] in self?.loadCallback(value, recordHistory: false) }) { return }
-            if self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initialized {
-                self.circle?.toolTip = "\(localizedString("CPU usage")): \(Int(value.totalUsage.rounded(toPlaces: 2) * 100))%"
-                self.circle?.setValue(value.totalUsage)
-                self.circle?.setSegments([
-                    ColorValue(value.systemLoad, color: self.systemColor),
-                    ColorValue(value.userLoad, color: self.userColor)
-                ])
-                self.circle?.setNonActiveSegmentColor(self.idleColor)
-
-                self.systemField?.stringValue = "\(Int(value.systemLoad.rounded(toPlaces: 2) * 100))%"
-                self.userField?.stringValue = "\(Int(value.userLoad.rounded(toPlaces: 2) * 100))%"
-                self.idleField?.stringValue = "\(Int(value.idleLoad.rounded(toPlaces: 2) * 100))%"
-
-                self.bar?.setValues([
-                    ColorValue(value.systemLoad, color: self.systemColor),
-                    ColorValue(value.userLoad, color: self.userColor)
-                ])
-
-                for (i, v) in value.usagePerCore.enumerated() {
-                    if let core = self.cores.first(where: {$0.identifier?.rawValue == "\(i)" }) {
-                        core.setValue(v)
-                    }
-                }
-
-                self.initialized = true
-            }
-            self.loadLineChart?.refresh()
-
+        }
+        self.initializedProcesses = true
+    }
+    
+    internal func loadCallback(_ value: CPU_Load) {
+        let sample = DoubleValue(value.totalUsage)
+        DispatchQueue.main.async(execute: {
+            self.latestLoad = value
+            self.chartHistory.append(sample)
+            self.loadLineChart?.historyUpdated()
+            self.historyControl?.updateHistory()
+            guard self.contentLoaded else { return }
+            self.renderLoad(value)
         })
+    }
+    
+    private func renderLoad(_ value: CPU_Load) {
+        if (self.window?.isVisible ?? false) || !self.initialized {
+            self.circle?.toolTip = "\(localizedString("CPU usage")): \(Int(value.totalUsage.rounded(toPlaces: 2) * 100))%"
+            self.circle?.setValue(value.totalUsage)
+            self.circle?.setSegments([
+                ColorValue(value.systemLoad, color: self.systemColor),
+                ColorValue(value.userLoad, color: self.userColor)
+            ])
+            self.circle?.setNonActiveSegmentColor(self.idleColor)
+            
+            self.systemField?.stringValue = "\(Int(value.systemLoad.rounded(toPlaces: 2) * 100))%"
+            self.userField?.stringValue = "\(Int(value.userLoad.rounded(toPlaces: 2) * 100))%"
+            self.idleField?.stringValue = "\(Int(value.idleLoad.rounded(toPlaces: 2) * 100))%"
+            
+            self.bar?.setValues([
+                ColorValue(value.systemLoad, color: self.systemColor),
+                ColorValue(value.userLoad, color: self.userColor)
+            ])
+            
+            for (i, v) in value.usagePerCore.enumerated() {
+                if let core = self.cores.first(where: {$0.identifier?.rawValue == "\(i)" }) {
+                    core.setValue(v)
+                }
+            }
+            
+            self.initialized = true
+        }
     }
     
     public func averageCallback(_ value: CPU_AverageLoad?) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            guard value != nil else { return }
-            if self.deferUpdate(key: "averageCallback", priority: 0, action: { [weak self] in self?.averageCallback(value) }) { return }
-            guard let value else { return }
+        guard let value else { return }
         
-            if self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initializedFrequency {
-                self.average1Field?.stringValue = "\(value.load1)"
-                self.average5Field?.stringValue = "\(value.load5)"
-                self.average15Field?.stringValue = "\(value.load15)"
-
-                self.initializedAverage = true
-            }
-
+        DispatchQueue.main.async(execute: {
+            self.latestAverage = value
+            guard self.contentLoaded else { return }
+            self.renderAverage(value)
         })
     }
     
+    private func renderAverage(_ value: CPU_AverageLoad) {
+        if (self.window?.isVisible ?? false) || !self.initializedAverage {
+            self.average1Field?.stringValue = "\(value.load1)"
+            self.average5Field?.stringValue = "\(value.load5)"
+            self.average15Field?.stringValue = "\(value.load15)"
+            
+            self.initializedAverage = true
+        }
+    }
+    
     public func frequencyCallback(_ value: CPU_Frequency?) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            guard value != nil else { return }
-            if self.deferUpdate(key: "frequencyCallback", priority: 0, action: { [weak self] in self?.frequencyCallback(value) }) { return }
-            guard let value else { return }
+        guard let value else { return }
         
-            if self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initializedFrequency {
-                if let v = value.value {
-                    self.coresFreqField?.stringValue = "\(Int(v)) MHz"
-                }
-                if let v = value.eCore {
-                    self.eCoresFreqField?.stringValue = "\(Int(v)) MHz"
-                }
-                if let v = value.pCore {
-                    self.pCoresFreqField?.stringValue = "\(Int(v)) MHz"
-                }
-                if let v = value.sCore {
-                    self.sCoresFreqField?.stringValue = "\(Int(v)) MHz"
-                }
-
-                self.initializedFrequency = true
-            }
-
+        DispatchQueue.main.async(execute: {
+            self.latestFrequency = value
+            guard self.contentLoaded else { return }
+            self.renderFrequency(value)
         })
+    }
+    
+    private func renderFrequency(_ value: CPU_Frequency) {
+        if (self.window?.isVisible ?? false) || !self.initializedFrequency {
+            if let v = value.value {
+                self.coresFreqField?.stringValue = "\(Int(v)) MHz"
+            }
+            if let v = value.eCore {
+                self.eCoresFreqField?.stringValue = "\(Int(v)) MHz"
+            }
+            if let v = value.pCore {
+                self.pCoresFreqField?.stringValue = "\(Int(v)) MHz"
+            }
+            if let v = value.sCore {
+                self.sCoresFreqField?.stringValue = "\(Int(v)) MHz"
+            }
+            
+            self.initializedFrequency = true
+        }
     }
 }
 

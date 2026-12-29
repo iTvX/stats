@@ -32,7 +32,11 @@ def version():
                     if item.get("name") == "Release" and item.get("buildSettings", {}).get("PRODUCT_BUNDLE_IDENTIFIER") == BUNDLE_ID)
     if not re.fullmatch(r"\d+\.\d+\.\d+", declared):
         raise ValueError("The release branch must declare a stable major.minor.patch version")
-    candidate = tuple(map(int, declared.split(".")))
+    # The project keeps the upstream version. Fork builds of 3.1.6 are 3.1.601, 3.1.602 and so on: newer than
+    # 3.1.6, older than the builds of 3.1.7, and never named like an upstream tag. x.y.0 starts at x.y.51,
+    # because x.y.1 would be an upstream version.
+    major, minor, patch = map(int, declared.split("."))
+    candidate = major, minor, (patch * 100 or 50) + 1
     tags = output("git", "ls-remote", "--tags", "origin")
     published = [tuple(map(int, match)) for match in re.findall(r"refs/tags/v?(\d+)\.(\d+)\.(\d+)$", tags, re.M)]
     if published and max(published) >= candidate:

@@ -68,7 +68,6 @@
 "Cube" = "立方";
 "Logarithmic" = "對數";
 "Fixed scale" = "固定值";
-"Cores" = "核心數";
 "Core" = "核心"; // translategemma:4b
 "Settings" = "設定";
 "Name" = "名稱";
@@ -103,6 +102,9 @@
 "60 sec" = "60秒";
 "Eject" = "推出"; // qwen3.8:27b
 "Enable" = "啟用"; // qwen3.8:27b
+"History" = "歷程記錄"; // gpt-6
+"Search" = "搜尋"; // gpt-6
+"No results" = "沒有結果"; // gpt-6
 
 // Setup
 "Stats Setup" = "Stats設定";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "沒有可用於此模組的通知";
 "Open Calendar" = "打開「行事曆」";
 "Toggle the module" = "切換為模組顯示";
+"Preview is unavailable while module is disabled." = "模組停用時無法預覽。";
 "Open System Stats" = "開啟 System Stats"; // gemma4:31b
 "Close module settings" = "關閉模組設定"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "暫停Stats";
 "Resume the Stats" = "恢復Stats";
 "Combined modules" = "合併模組";
-"Show icon instead of widgets" = "顯示圖示而非小工具";
+"App icon" = "應用程式圖示";
+"Mini bars" = "迷你長條圖";
+"Concentric rings" = "同心圓環";
+"Arc dial" = "弧形儀表";
+"Menu bar" = "選單列";
+"Alternate details on click" = "點擊時切換詳細資訊";
+"Hold Option or Shift, or both." = "按住 Option 或 Shift，或同時按住兩者。";
 "Combined details" = "合併詳細資訊";
 "Spacing" = "間距";
 "Choose file" = "選擇檔案";
 "Stress tests" = "壓力測試";
 "Keep the menubar items position" = "保持選單列項目的位置"; // qwen3.8:27b
+"Keep notifications after recovery" = "數值恢復正常後保留通知";
 
 // Dashboard
 "Serial number" = "序號";
@@ -207,6 +217,7 @@
 "Frame" = "外框";
 "Value" = "數值";
 "Colorize" = "以色彩顯示";
+"Gradient fill" = "漸層填滿";
 "Colorize value" = "以色彩顯示數值";
 "Additional information" = "附加資訊";
 "Base" = "單位";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "打開模組設定";
 "Update interval" = "更新頻率";
+"Live" = "即時";
 "Usage history" = "負載歷程記錄";
 "Details" = "詳細資訊";
 "Top processes" = "高占用程序";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU使用量";
-"CPU temperature" = "CPU溫度";
-"CPU frequency" = "CPU頻率";
 "System" = "系統";
 "User" = "使用者";
 "Idle" = "閒置";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU使用率";
 "Model" = "型號";
 "Status" = "狀態";
-"Utilization" = "利用率";
-"Renderer utilization" = "渲染利用率";
-"Renderer utilization history" = "渲染使用率歷史"; // qwen3.8:27b
-"Tiler utilization" = "Tiler 使用率";
-"Tiler utilization history" = "Tiler 使用率歷史"; // qwen3.8:27b
 "GPU usage threshold" = "GPU使用量臨界值";
 "GPU usage is" = "GPU使用量：%0";
 "ANE utilization" = "ANE 使用率"; // qwen3.8:27b
-"ANE utilization history" = "ANE 使用率歷史"; // qwen3.8:27b
-"FPS history" = "FPS 歷史"; // qwen3.8:27b
-"GPU utilization history" = "GPU 使用率歷史"; // qwen3.8:27b
+"Memory usage history" = "記憶體使用歷程";
 
 // RAM
 "Memory usage" = "記憶體使用量";
 "Memory pressure" = "記憶體壓力";
-"Total" = "總共";
 "Used" = "已使用";
 "App" = "App記憶體";
 "Wired" = "連動";
@@ -426,6 +428,8 @@
 "Public IP" = "公用IP";
 "Local IP" = "區域IP";
 "Interface" = "介面";
+"Up" = "已啟用";
+"Down" = "已停用";
 "Physical address" = "實體位址";
 "Refresh" = "重新整理";
 "Network interface" = "網路介面卡";
@@ -437,11 +441,14 @@
 "Reset data usage" = "重置資料用量";
 "VPN mode" = "VPN模式";
 "Standard" = "標準";
+"Wi-Fi standard" = "Wi-Fi 標準";
 "Security" = "安全";
 "Channel" = "通道";
 "Autodetection" = "自動檢測";
 "Widget activation threshold" = "小工具啟動臨界值";
 "Internet connection" = "網際網路連線狀態";
+"Online" = "線上";
+"Offline" = "離線";
 "Connectivity host" = "連線能力測試主機（ICMP）";
 "Leave empty to disable the check" = "留空來停用檢查";
 "Connectivity history" = "連線歷程紀錄";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "每24小時";
 "Last reset" = "上次重置於 %0 前";
 "Latency" = "延遲";
+"Jitter" = "抖動";
 "Address" = "位址";
 "WiFi network" = "Wi-Fi網路";
 "Local IP changed" = "區域IP已變更";
@@ -464,6 +472,7 @@
 "Noise" = "噪音"; // qwen3.8:27b
 "Signal" = "訊號"; // qwen3.8:27b
 "Speed" = "速度"; // qwen3.8:27b
+"Link speed" = "連線速率";
 "Network interface changed" = "網路介面已變更"; // qwen3.8:27b
 "WiFi network changed" = "WiFi 網路已變更"; // qwen3.8:27b
 "This will be visible in the text widget" = "這將顯示在文字小工具中"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth 閾值"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "時鐘";
 "Time zone" = "時區";
 "Local" = "本地";
 "Calendar" = "日曆";
@@ -560,6 +570,7 @@
 "Identificator" = "識別碼"; // qwen3.8:27b
 "Plan" = "方案"; // qwen3.8:27b
 "Monitoring" = "監控"; // qwen3.8:27b
+"Modules" = "模組";
 "Control" = "控制"; // qwen3.8:27b
 "Update" = "更新"; // qwen3.8:27b
 "Sign in" = "登入"; // qwen3.8:27b

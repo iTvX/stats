@@ -19,8 +19,10 @@ public struct module_c {
     internal var widgetsConfig: NSDictionary = NSDictionary()
     internal var settingsConfig: NSDictionary = NSDictionary()
     internal var previewConfig: NSDictionary = NSDictionary()
+    internal var summaryConfig: NSDictionary = NSDictionary()
     
     public var hasPreview: Bool { self.previewConfig["available"] as? Bool ?? false }
+    public var hasSummary: Bool { self.summaryConfig["menu_bar"] as? Bool ?? false }
     
     init(in path: String) {
         let dict: NSDictionary = NSDictionary(contentsOfFile: path)!
@@ -70,6 +72,10 @@ public struct module_c {
         if let previewDict = dict["Preview"] as? NSDictionary {
             self.previewConfig = previewDict
         }
+        
+        if let summaryDict = dict["Summary"] as? NSDictionary {
+            self.summaryConfig = summaryDict
+        }
     }
 }
 
@@ -80,19 +86,7 @@ open class Module {
     public var enabled: Bool = false
     
     public var menuBar: MenuBar
-    private var settingsWindow: Window?
-    public var window: Window? {
-        guard self.available else { return nil }
-        if self.settingsWindow == nil {
-            self.settingsWindow = Window(
-                config: self.config, widgets: self.menuBar.widgets,
-                modulePreview: self.previewView, moduleSettings: self.settingsView,
-                popupSettings: self.popupView, notificationsSettings: self.notificationsView
-            )
-            self.settingsWindow?.setState(self.enabled)
-        }
-        return self.settingsWindow
-    }
+    public var window: Window? = nil
     public let portal: Portal_p?
     public var portalVisible: Bool = false {
         didSet {
@@ -102,7 +96,7 @@ open class Module {
         }
     }
     
-    public var name: String { config.name }
+    public var name: String { self.config.name }
     public var combinedPosition: Int {
         get { Store.shared.int(key: "\(self.name)_position", defaultValue: 0) }
         set { Store.shared.set(key: "\(self.name)_position", value: newValue) }
@@ -123,6 +117,8 @@ open class Module {
     private var readers: [Reader_p] = []
     private var popupVisible = false
     private var settingsVisible = false
+    
+    public var summaryCallback: ((ModuleType, Double?) -> Void)? = nil
     
     private var pauseState: Bool {
         get { Store.shared.bool(key: "pause", defaultValue: false) }
@@ -164,11 +160,11 @@ open class Module {
             self.disable()
         }
         
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForMouseDownInSettings), name: .clickInSettings, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForModuleToggle), name: .toggleModule, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForPopupToggle), name: .togglePopup, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForToggleWidget), name: .toggleWidget, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(listenForWindowOpen), name: .openWindow, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForMouseDownInSettings), name: .clickInSettings, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForModuleToggle), name: .toggleModule, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForPopupToggle), name: .togglePopup, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForToggleWidget), name: .toggleWidget, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForWindowOpen), name: .openWindow, object: nil)
         
         // swiftlint:disable empty_count
         if self.config.widgetsConfig.count != 0 {
@@ -177,11 +173,28 @@ open class Module {
         } else {
             debug("Module started without widget", log: self.log)
         }
-        
     }
     
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+    
+    // create the settings window when first opened
+    public func ensureSettingsWindow() -> Window? {
+        guard self.available else { return nil }
+        if let window = self.window { return window }
+        
+        self.window = Window(
+            config: self.config,
+            widgets: self.menuBar.widgets,
+            modulePreview: self.previewView,
+            moduleSettings: self.settingsView,
+            popupSettings: self.popupView,
+            notificationsSettings: self.notificationsView
+        )
+        self.window?.setState(self.enabled)
+        
+        return self.window
     }
     
     // load function which call when app start
@@ -220,7 +233,7 @@ open class Module {
         self.userDefaults?.set(true, forKey: "\(self.config.name)_state")
         self.startReaders()
         self.menuBar.enable()
-        self.settingsWindow?.setState(self.enabled)
+        self.window?.setState(self.enabled)
         debug("Module enabled", log: self.log)
     }
     
@@ -229,6 +242,7 @@ open class Module {
         guard self.available else { return }
         
         self.enabled = false
+        self.summaryCallback(nil)
         if !self.pauseState { // omit saving the disable state when toggle by pause, need for resume state restoration
             Store.shared.set(key: "\(self.config.name)_state", value: false)
             self.userDefaults?.set(false, forKey: "\(self.config.name)_state")
@@ -239,13 +253,22 @@ open class Module {
         }
         self.popupVisible = false
         self.menuBar.disable()
-        self.settingsWindow?.setState(self.enabled)
+        self.window?.setState(self.enabled)
         self.popup?.setIsVisible(false)
         debug("Module disabled", log: self.log)
     }
     
     public func setReaders(_ list: [Reader_p?]) {
         self.readers = list.filter({ $0 != nil }).map({ $0! as Reader_p })
+    }
+    
+    public func summaryCallback(_ value: Double?) {
+        guard self.config.hasSummary else { return }
+        
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.summaryCallback?(self.moduleType, value)
+        }
     }
     
     // determine if module is available (can be overrided in module)
@@ -327,10 +350,12 @@ open class Module {
               self.config.name == name else {
             return
         }
+        
+        if self.popup?.isVisible != true, let view = self.popupView as? PopupWrapper {
+            view.prepareForDisplay()
+        }
         if self.popup == nil {
-            self.popup = PopupWindow(title: self.config.name, module: self.moduleType, view: self.popupView, visibilityCallback: { [weak self] in
-                self?.popupVisibilityCallback($0)
-            })
+            self.popup = PopupWindow(title: self.config.name, module: self.moduleType, view: self.popupView, visibilityCallback: self.popupVisibilityCallback)
         }
         guard let popup = self.popup else { return }
         
@@ -340,7 +365,7 @@ open class Module {
             popup.openedBy = widget
         }
         
-        if popup.occlusionState.rawValue == 8192 || reopen {
+        if !popup.occlusionState.contains(.visible) || reopen {
             popup.contentView?.invalidateIntrinsicContentSize()
             
             let windowCenter = popup.contentView!.intrinsicContentSize.width / 2
@@ -357,9 +382,7 @@ open class Module {
                 }
             }
             
-            popup.setFrameOrigin(NSPoint(x: x, y: y))
-            popup.orderFrontRegardless()
-            popup.makeKey()
+            popup.show(at: NSPoint(x: x, y: y))
         } else {
             popup.locked = false
             popup.openedBy = nil
@@ -402,8 +425,7 @@ open class Module {
         guard let name = notification.userInfo?["module"] as? String, name == self.config.name else {
             return
         }
-        let isEmpty = self.menuBar.widgets.filter({ $0.isActive }).isEmpty
-        if !isEmpty && !self.enabled {
+        if !self.enabled && self.menuBar.widgets.contains(where: { $0.isActive }) {
             NotificationCenter.default.post(name: .toggleModule, object: nil, userInfo: ["module": self.config.name, "state": true])
         }
     }

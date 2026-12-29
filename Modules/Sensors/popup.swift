@@ -14,12 +14,15 @@ import Kit
 
 internal class Popup: PopupWrapper {
     private var list: [String: NSView] = [:]
+    private var chartHistory: [String: LineChartData] = [:]
+    private var fanViews: [String: FanView] = [:]
     
     private var unknownSensorsState: Bool { Store.shared.bool(key: "Sensors_unknown", defaultValue: false) }
     private var fanValueState: FanValue = .percentage
     
     private var sensors: [Sensor_p] = []
     private let settingsView: NSStackView = NSStackView()
+    private var settingsLoaded: Bool = false
     private let sensorsCache = PopupCache<[Sensor_p]>()
     
     private var fanControlState: Bool {
@@ -35,19 +38,20 @@ internal class Popup: PopupWrapper {
         self.orientation = .vertical
         self.spacing = 0
         self.translatesAutoresizingMaskIntoConstraints = false
+        self.widthAnchor.constraint(equalToConstant: Constants.Popup.width).isActive = true
         
         self.settingsView.orientation = .vertical
         self.settingsView.spacing = Constants.Settings.margin
         
         self.settingsView.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Keyboard shortcut"), component: KeyboardShartcutView(
-                callback: { [weak self] in self?.setKeyboardShortcut($0) },
+                callback: self.setKeyboardShortcut,
                 value: self.keyboardShortcut
             ))
         ]))
         
         self.settingsView.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Fan value"), component: selectView(
+            PreferencesRow(localizedString("Fan value"), component: self.selectView(
                 action: #selector(self.toggleFanValue),
                 items: FanValues,
                 selected: self.fanValueState.rawValue
@@ -64,7 +68,7 @@ internal class Popup: PopupWrapper {
     
     #if arch(arm64)
     @objc private func checkFanModesAndResetFtst() {
-        let fanViews = self.list.values.compactMap { $0 as? FanView }
+        let fanViews = Array(self.fanViews.values)
         guard !fanViews.isEmpty else { return }
         guard fanViews.allSatisfy({ $0.fan.mode.isAutomatic }) else { return }
         SMCHelper.shared.resetFanControl()
@@ -75,28 +79,41 @@ internal class Popup: PopupWrapper {
         fatalError("init(coder:) has not been implemented")
     }
     
+    public override func loadContent() {
+        self.setup(reload: true)
+    }
+    
+    public override func unloadContent() {
+        self.fanViews.values.forEach { $0.unloadContent() }
+        self.list.removeAll()
+    }
+    
     internal func setup(_ values: [Sensor_p]? = nil, reload: Bool = false) {
         guard let values = reload ? self.sensors : values else { return }
-        let previous = self.list
-        var next: [String: NSView] = [:]
         let fans = values.filter({ $0.type == .fan && $0.popupState })
+        if !reload {
+            self.sensors = values
+            let keys = Set(values.map { $0.key })
+            self.chartHistory = self.chartHistory.filter { keys.contains($0.key) }
+            if self.settingsLoaded { self.loadSettings() }
+        }
+        let keys = Set(fans.filter({ !$0.isComputed }).map { $0.key })
+        self.fanViews = self.fanViews.filter { keys.contains($0.key) }
+        fans.compactMap { $0 as? Fan }.filter { !$0.isComputed }.forEach { fan in
+            if let view = self.fanViews[fan.key] {
+                if !reload { view.fan = fan }
+            } else {
+                self.fanViews[fan.key] = FanView(fan, width: Constants.Popup.width) {}
+            }
+        }
+        guard self.contentLoaded else { return }
+        self.list.removeAll()
         var sensors = values
         if !self.unknownSensorsState {
             sensors = sensors.filter({ $0.group != .unknown })
         }
         
-        self.arrangedSubviews.forEach {
-            self.removeArrangedSubview($0)
-            $0.removeFromSuperview()
-        }
-        // Detach reusable rows from old group containers. The new dictionary
-        // below owns only active rows, allowing removed views to be released.
-        previous.values.forEach { $0.removeFromSuperview() }
-        if !reload {
-            self.settingsView.subviews.filter({ $0.identifier == NSUserInterfaceItemIdentifier("sensor") }).forEach { v in
-                v.removeFromSuperview()
-            }
-        }
+        self.subviews.forEach({ $0.removeFromSuperview() })
         
         if !fans.isEmpty {
             let separator = SeparatorView(
@@ -115,37 +132,21 @@ internal class Popup: PopupWrapper {
             fans.forEach { (f: Sensor_p) in
                 if let fan = f as? Fan {
                     if f.isComputed {
-                        let sensor = previous[fan.key] as? SensorView ?? SensorView(fan, width: self.frame.width, toggleable: false) {}
-                        sensor.update(fan)
-                        next[fan.key] = sensor
+                        let sensor = FanSpeedView(fan, width: Constants.Popup.width, format: self.fanValueState)
+                        self.list[fan.key] = sensor
                         container.addArrangedSubview(sensor)
                     } else {
-                        let view: FanView
-                        if let old = previous[fan.key] as? FanView, old.fan.id == fan.id, old.fan.name == fan.name, old.fan.mode == fan.mode,
-                           old.fan.minSpeed == fan.minSpeed, old.fan.maxSpeed == fan.maxSpeed {
-                            view = old
-                        } else {
-                            view = FanView(fan, width: self.frame.width) {}
+                        guard let view = self.fanViews[fan.key] else { return }
+                        view.sizeCallback = { [weak self] in
+                            self?.resizeToFitContent()
                         }
-                        view.sizeCallback = { [weak self, weak container] in
-                            guard let container else { return }
-                            let h = container.arrangedSubviews.map({ $0.bounds.height + container.spacing }).reduce(0, +) - container.spacing
-                            if container.frame.size.height != h && h >= 0 {
-                                container.setFrameSize(NSSize(width: container.frame.width, height: h))
-                            }
-                            self?.recalculateHeight()
-                        }
-                        view.update(fan)
-                        next[fan.key] = view
+                        view.loadContent()
+                        self.list[fan.key] = view
                         container.addArrangedSubview(view)
                     }
                 }
             }
             
-            let h = container.arrangedSubviews.map({ $0.bounds.height + container.spacing }).reduce(0, +) - container.spacing
-            if container.frame.size.height != h {
-                container.setFrameSize(NSSize(width: container.frame.width, height: h))
-            }
             self.addArrangedSubview(container)
         }
         
@@ -165,61 +166,42 @@ internal class Popup: PopupWrapper {
                 }
             }
             
-            if !reload {
-                let section = PreferencesSection(title: localizedString(typ.rawValue))
-                section.identifier = NSUserInterfaceItemIdentifier("sensor")
-                groups.forEach { (group: SensorGroup) in
-                    filtered.filter{ $0.group == group }.forEach { (s: Sensor_p) in
-                        let btn = switchView(
-                            action: #selector(self.toggleSensor),
-                            state: s.popupState
-                        )
-                        btn.identifier = NSUserInterfaceItemIdentifier(rawValue: s.key)
-                        section.add(PreferencesRow(localizedString(s.name), component: btn))
-                    }
-                }
-                self.settingsView.addArrangedSubview(section)
-            }
-            
             if typ == .fan { return }
             filtered = filtered.filter{ $0.popupState }
             if filtered.isEmpty { return }
             
-            self.addArrangedSubview(separatorView(localizedString(typ.rawValue), width: self.frame.width))
+            self.addArrangedSubview(separatorView(localizedString(typ.rawValue), width: Constants.Popup.width))
             groups.forEach { (group: SensorGroup) in
                 filtered.filter{ $0.group == group }.forEach { (s: Sensor_p) in
-                    let sensor: SensorView
-                    if let existing = previous[s.key] as? SensorView, existing.sensorType == s.type {
-                        sensor = existing
-                    } else {
-                        sensor = SensorView(s, width: self.frame.width) { [weak self] in
-                            self?.recalculateHeight()
-                        }
+                    let history = self.chartHistory[s.key] ?? LineChartData(capacity: 120)
+                    self.chartHistory[s.key] = history
+                    let sensor = SensorView(s, width: Constants.Popup.width, history: history) { [weak self] in
+                        self?.resizeToFitContent()
                     }
-                    sensor.update(s)
                     self.addArrangedSubview(sensor)
-                    next[s.key] = sensor
+                    self.list[s.key] = sensor
                 }
             }
         }
         
-        if !reload {
-            self.sensors = values
-        }
-        self.list = next
-        if reload { self.sensorsCache.replay(render: self.renderSensors) }
-        self.recalculateHeight()
+        self.resizeToFitContent()
     }
     
     internal func usageCallback(_ values: [Sensor_p]) {
-        DispatchQueue.main.async(execute: { [weak self] in
-            guard let self else { return }
+        let date = Date()
+        DispatchQueue.main.async(execute: {
             values.filter({ $0 is Sensor }).forEach { (s: Sensor_p) in
+                let sample = DoubleValue(s.localValue/100, at: date)
+                let history = self.chartHistory[s.key] ?? LineChartData(capacity: 120)
+                self.chartHistory[s.key] = history
+                history.append(sample)
                 if let sensor = self.list[s.key] as? SensorView {
-                    sensor.addHistoryPoint(s)
+                    sensor.historyUpdated(s)
                 }
             }
             
+            self.sensorsCache.value = values
+            guard self.contentLoaded else { return }
             self.sensorsCache.apply(values, visible: self.window?.isVisible ?? false, render: self.renderSensors)
         })
     }
@@ -231,6 +213,10 @@ internal class Popup: PopupWrapper {
                 if let f = s as? Fan {
                     fan.update(f)
                 }
+            case let row as FanSpeedView:
+                if let fan = s as? Fan {
+                    row.update(fan, format: self.fanValueState)
+                }
             case let sensor as SensorView:
                 sensor.update(s)
             case .none, .some:
@@ -240,24 +226,55 @@ internal class Popup: PopupWrapper {
     }
     
     public override func appear() {
-        super.appear()
         self.replay(self.sensorsCache, render: self.renderSensors)
-        self.list.values.compactMap { $0 as? SensorView }.forEach { $0.refreshChart() }
-    }
-    
-    private func recalculateHeight() {
-        let h = self.arrangedSubviews.map({ $0.bounds.height + self.spacing }).reduce(0, +) - self.spacing
-        if self.frame.size.height != h {
-            self.setFrameSize(NSSize(width: self.frame.width, height: h))
-            self.sizeCallback?(self.frame.size)
-        }
     }
     
     // MARK: - Settings
     
     public override func settings() -> NSView? {
-        self.prepareContent()
+        if !self.settingsLoaded {
+            self.loadSettings()
+            self.settingsLoaded = true
+        }
         return self.settingsView
+    }
+    
+    private func loadSettings() {
+        self.settingsView.subviews.filter({ $0.identifier == NSUserInterfaceItemIdentifier("sensor") }).forEach { v in
+            v.removeFromSuperview()
+        }
+        
+        let sensors = self.sensors.filter({ self.unknownSensorsState || $0.group != .unknown })
+        var types: [SensorType] = []
+        sensors.forEach { (s: Sensor_p) in
+            if !types.contains(s.type) {
+                types.append(s.type)
+            }
+        }
+        
+        types.forEach { (typ: SensorType) in
+            let filtered = sensors.filter{ $0.type == typ }
+            var groups: [SensorGroup] = []
+            filtered.forEach { (s: Sensor_p) in
+                if !groups.contains(s.group) {
+                    groups.append(s.group)
+                }
+            }
+            
+            let section = PreferencesSection(title: localizedString(typ.rawValue))
+            section.identifier = NSUserInterfaceItemIdentifier("sensor")
+            groups.forEach { (group: SensorGroup) in
+                filtered.filter{ $0.group == group }.forEach { (s: Sensor_p) in
+                    let btn = self.switchView(
+                        action: #selector(self.toggleSensor),
+                        state: s.popupState
+                    )
+                    btn.identifier = NSUserInterfaceItemIdentifier(rawValue: s.key)
+                    section.add(PreferencesRow(localizedString(s.name), component: btn))
+                }
+            }
+            self.settingsView.addArrangedSubview(section)
+        }
     }
     
     @objc private func toggleFanValue(_ sender: NSMenuItem) {
@@ -285,21 +302,22 @@ internal class Popup: PopupWrapper {
 
 internal class SensorView: NSStackView {
     public var sizeCallback: (() -> Void)
-    internal let sensorType: SensorType
-    internal let history = LineChartData(num: 120)
-
+    
     private var valueView: ValueSensorView!
-    private(set) var chartView: ChartSensorView?
-    private var currentSuffix: String
+    private var chartView: ChartSensorView? = nil
+    private var chartSuffix: String
+    private let history: LineChartData
+    
+    private var openned: Bool = false
     
     private var fanValueState: FanValue {
         FanValue(rawValue: Store.shared.string(key: "Sensors_popup_fanValue", defaultValue: FanValue.percentage.rawValue)) ?? .percentage
     }
     
-    public init(_ sensor: Sensor_p, width: CGFloat, toggleable: Bool = true, callback: @escaping (() -> Void)) {
+    public init(_ sensor: Sensor_p, width: CGFloat, toggleable: Bool = true, history: LineChartData = LineChartData(capacity: 120), callback: @escaping (() -> Void)) {
+        self.history = history
         self.sizeCallback = callback
-        self.sensorType = sensor.type
-        self.currentSuffix = sensor.unit
+        self.chartSuffix = sensor.unit
         
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 22))
         
@@ -308,7 +326,7 @@ internal class SensorView: NSStackView {
         self.spacing = 0
         
         self.valueView = ValueSensorView(sensor, width: width, toggleable: toggleable, callback: { [weak self] in
-            self?.toggleChart()
+            self?.open()
         })
         
         self.addArrangedSubview(self.valueView)
@@ -328,34 +346,23 @@ internal class SensorView: NSStackView {
         if let fan = sensor as? Fan {
             value = self.fanValueState == .percentage ? "\(fan.percentage)%" : fan.formattedValue
         }
-        self.valueView.update(value, name: sensor.name)
-        self.currentSuffix = sensor.unit
-        self.chartView?.setSuffix(sensor.unit)
+        self.valueView.update(value)
     }
     
-    public func addHistoryPoint(_ sensor: Sensor_p, at timestamp: Date = Date()) {
-        var value = DoubleValue(sensor.localValue / 100)
-        value.ts = timestamp
-        self.history.append(value)
-        self.currentSuffix = sensor.unit
-        self.refreshChart()
+    public func historyUpdated(_ sensor: Sensor_p) {
+        self.chartSuffix = sensor.unit
+        self.chartView?.update(sensor.unit)
     }
-
-    internal func refreshChart() {
-        self.chartView?.setSuffix(self.currentSuffix)
-        self.chartView?.refresh()
-    }
-
-    internal func toggleChart() {
-        if let chart = self.chartView {
-            self.removeArrangedSubview(chart)
-            chart.removeFromSuperview()
-            self.chartView = nil
+    
+    private func open() {
+        if self.openned {
+            self.chartView?.removeFromSuperview()
         } else {
-            let chart = ChartSensorView(width: self.frame.width, suffix: self.currentSuffix, history: self.history)
+            let chart = self.chartView ?? ChartSensorView(width: self.frame.width, suffix: self.chartSuffix, history: self.history)
             self.chartView = chart
             self.addArrangedSubview(chart)
         }
+        self.openned = !self.openned
         
         let h = self.arrangedSubviews.map({ $0.bounds.height }).reduce(0, +)
         self.setFrameSize(NSSize(width: self.frame.width, height: h))
@@ -412,9 +419,8 @@ internal class ValueSensorView: NSStackView {
         fatalError("init(coder:) has not been implemented")
     }
     
-    public func update(_ value: String, name: String? = nil) {
-        if self.valueView.stringValue != value { self.valueView.stringValue = value }
-        if let name, self.labelView.stringValue != name { self.labelView.stringValue = name }
+    public func update(_ value: String) {
+        self.valueView.stringValue = value
     }
     
     override func mouseDown(with theEvent: NSEvent) {
@@ -435,7 +441,7 @@ internal class ValueSensorView: NSStackView {
 
 internal class ChartSensorView: NSStackView {
     private var chart: LineChartView? = nil
-    private(set) var currentSuffix: String
+    private var currentSuffix: String
     
     public init(width: CGFloat, suffix: String, history: LineChartData) {
         self.currentSuffix = suffix
@@ -448,10 +454,8 @@ internal class ChartSensorView: NSStackView {
         self.spacing = 0
         self.layer?.cornerRadius = 3
         
-        self.chart = LineChartView(
-            frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.frame.height),
-            num: 120, suffix: suffix, scale: .linear, history: history
-        )
+        self.chart = LineChartView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.frame.height), scale: .linear, history: history)
+        self.chart?.setSuffix(suffix)
         
         if let view = self.chart {
             self.addArrangedSubview(view)
@@ -471,19 +475,65 @@ internal class ChartSensorView: NSStackView {
         self.chart?.display()
     }
     
-    public func setSuffix(_ suffix: String) {
+    public func update(_ suffix: String) {
+        guard let chart = self.chart else { return }
         if self.currentSuffix != suffix {
             self.currentSuffix = suffix
-            self.chart?.setSuffix(suffix)
+            chart.setSuffix(suffix)
         }
-    }
-
-    public func refresh() {
-        self.chart?.refresh()
+        chart.historyUpdated()
     }
 }
 
 // MARK: - Fan view
+
+private class FanSpeedView: NSStackView {
+    static let verticalInset: CGFloat = 4
+    private let valueField = TextView()
+    private let barView = BarChartView(size: 6, horizontal: true)
+    
+    init(_ fan: Fan, width: CGFloat, format: FanValue) {
+        let inset = fan.isComputed ? FanSpeedView.verticalInset : 0
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 16 + 2*inset))
+        self.widthAnchor.constraint(equalToConstant: self.frame.width).isActive = true
+        self.heightAnchor.constraint(equalToConstant: self.frame.height).isActive = true
+        self.orientation = .horizontal
+        self.alignment = .centerY
+        self.edgeInsets = NSEdgeInsets(top: inset, left: 0, bottom: inset, right: 0)
+        self.distribution = .fillEqually
+        self.spacing = 0
+        
+        let nameField: NSTextField = TextView()
+        nameField.stringValue = fan.name
+        nameField.toolTip = fan.key
+        nameField.cell?.truncatesLastVisibleLine = true
+        
+        self.valueField.font = NSFont.systemFont(ofSize: 13, weight: .regular)
+        self.valueField.alignment = .trailing
+        self.barView.widthAnchor.constraint(equalToConstant: 110).isActive = true
+        
+        self.addArrangedSubview(nameField)
+        self.addArrangedSubview(self.barView)
+        self.addArrangedSubview(self.valueField)
+        self.update(fan, format: format)
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    func update(_ fan: Fan, format: FanValue) {
+        if format == .percentage, let percentage = fan.speedPercentage {
+            self.valueField.stringValue = "\(percentage)%"
+        } else if fan.value == 1 {
+            self.valueField.stringValue = ""
+        } else {
+            self.valueField.stringValue = fan.formattedValue
+        }
+        self.valueField.toolTip = fan.formattedValue
+        self.barView.setValue(ColorValue(Double(max(0, fan.percentage)) / 100))
+    }
+}
 
 internal class FanView: NSStackView {
     public var sizeCallback: (() -> Void)
@@ -495,14 +545,12 @@ internal class FanView: NSStackView {
     private var controlView: NSView? = nil
     private var buttonsView: NSView? = nil
     
-    private var valueField: NSTextField? = nil
+    private var speedView: FanSpeedView? = nil
     private var sliderValueField: NSTextField? = nil
     
     private var slider: NSSlider? = nil
     private var modeButtons: ModeButtons? = nil
     private var debouncer: DispatchWorkItem? = nil
-    
-    private var barView: BarChartView = BarChartView(size: 6, horizontal: true)
     
     private var minBtn: NSButton? = nil
     private var maxBtn: NSButton? = nil
@@ -540,20 +588,13 @@ internal class FanView: NSStackView {
         
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 0))
         
-        self.helperView = self.noHelper()
-        self.controlView = self.control()
-        self.buttonsView = self.mode()
-        
         self.orientation = .vertical
         self.alignment = .centerX
         self.distribution = .fillProportionally
         self.spacing = 1
-        self.edgeInsets = NSEdgeInsets(top: 4, left: 0, bottom: 4, right: 0)
+        self.edgeInsets = NSEdgeInsets(top: FanSpeedView.verticalInset, left: 0, bottom: FanSpeedView.verticalInset, right: 0)
         self.wantsLayer = true
         self.layer?.cornerRadius = Constants.Popup.radius
-        
-        self.nameAndSpeed()
-        self.setupControls()
         
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(self.wakeListener), name: NSWorkspace.didWakeNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(self.sleepListener), name: NSWorkspace.willSleepNotification, object: nil)
@@ -564,6 +605,7 @@ internal class FanView: NSStackView {
         
         if let fanMode = self.fan.customMode, self.speedState && fanMode != FanMode.automatic {
             SMCHelper.shared.setFanMode(fan.id, mode: fanMode.rawValue)
+            self.fan.mode = fanMode
             self.modeButtons?.setMode(FanMode(rawValue: fanMode.rawValue) ?? .automatic)
             
             self.setSpeed(value: Int(self.speed), then: { [weak self] in
@@ -572,6 +614,34 @@ internal class FanView: NSStackView {
                 }
             })
         }
+    }
+    
+    public func loadContent() {
+        guard self.speedView == nil else { return }
+        self.helperView = self.noHelper()
+        self.controlView = self.control()
+        self.buttonsView = self.mode()
+        let speedView = FanSpeedView(self.fan, width: self.frame.width, format: self.fanValue)
+        self.speedView = speedView
+        self.addArrangedSubview(speedView)
+        self.setupControls()
+    }
+    
+    public func unloadContent() {
+        self.arrangedSubviews.forEach { self.removeArrangedSubview($0) }
+        self.subviews.forEach { $0.removeFromSuperview() }
+        self.helperView = nil
+        self.controlView = nil
+        self.buttonsView = nil
+        self.speedView = nil
+        self.sliderValueField = nil
+        self.slider = nil
+        self.modeButtons = nil
+        self.minBtn = nil
+        self.maxBtn = nil
+        self.helperButton = nil
+        self.ready = false
+        self.sizeCallback = {}
     }
     
     required init?(coder: NSCoder) {
@@ -587,39 +657,6 @@ internal class FanView: NSStackView {
         NotificationCenter.default.removeObserver(self, name: NSApplication.didBecomeActiveNotification, object: nil)
     }
     
-    private func nameAndSpeed() {
-        let row: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: 16))
-        row.widthAnchor.constraint(equalToConstant: self.frame.width).isActive = true
-        row.heightAnchor.constraint(equalToConstant: row.bounds.height).isActive = true
-        row.orientation = .horizontal
-        row.distribution = .fillEqually
-        row.spacing = 0
-        
-        let nameField: NSTextField = TextView()
-        nameField.stringValue = self.fan.name
-        nameField.toolTip = self.fan.key
-        nameField.cell?.truncatesLastVisibleLine = true
-        
-        let value = self.fan.value
-        let valueField: NSTextField = TextView()
-        valueField.font = NSFont.systemFont(ofSize: 13, weight: .regular)
-        valueField.alignment = .trailing
-        valueField.stringValue = self.displayValue(self.fan)
-        valueField.toolTip = "\(value)"
-        
-        let percentage = self.fan.percentage < 0 ? 0 : self.fan.percentage
-        self.barView.widthAnchor.constraint(equalToConstant: 110).isActive = true
-        self.barView.setValue(ColorValue(Double(percentage) / 100))
-        
-        row.addArrangedSubview(nameField)
-        row.addArrangedSubview(self.barView)
-        row.addArrangedSubview(valueField)
-        
-        self.valueField = valueField
-        
-        self.addArrangedSubview(row)
-    }
-    
     private func noHelper() -> NSView {
         let view: NSView = NSView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: 30))
         view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
@@ -632,7 +669,7 @@ internal class FanView: NSStackView {
         container.distribution = .fillProportionally
         container.spacing = 0
         container.wantsLayer = true
-        container.layer?.backgroundColor = (isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 225/255, green: 225/255, blue: 225/255, alpha: 1)).cgColor
+        container.layer?.backgroundColor = (self.isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 225/255, green: 225/255, blue: 225/255, alpha: 1)).cgColor
         
         let button: NSButton = NSButton()
         button.isBordered = false
@@ -908,7 +945,7 @@ internal class FanView: NSStackView {
         
         self.willSleepMode = mode
         self.willSleepSpeed = self.fan.customSpeed
-        SMCHelper.shared.setFanMode(fan.id, mode: FanMode.automatic.rawValue)
+        SMCHelper.shared.setFanMode(self.fan.id, mode: FanMode.automatic.rawValue)
         self.modeButtons?.setMode(.automatic)
     }
     
@@ -929,28 +966,15 @@ internal class FanView: NSStackView {
         self.sliderCallback(slider)
     }
     
-    // Fastest fan reports the highest percentage across fans, which can differ
-    // from the fan with the highest RPM when fans have different maximums.
-    private func displayValue(_ fan: Fan) -> String {
-        if self.fanValue == .percentage, let percentage = fan.speedPercentage {
-            return "\(percentage)%"
-        }
-        return fan.value == 1 ? "" : fan.formattedValue
-    }
-    
     public func update(_ value: Fan) {
         DispatchQueue.main.async(execute: {
             if (self.window?.isVisible ?? false) || !self.ready {
                 self.fan.value = value.value
                 
-                self.valueField?.stringValue = self.displayValue(value)
-                self.valueField?.toolTip = value.formattedValue
-                
-                let percentage = value.percentage < 0 ? 0 : value.percentage
-                self.barView.setValue(ColorValue(Double(percentage) / 100))
+                self.speedView?.update(value, format: self.fanValue)
                 
                 if self.resetModeAfterSleep && !value.mode.isAutomatic {
-                    if self.sliderValueField?.stringValue != "" && self.slider?.doubleValue != value.value {
+                    if self.sliderValueField?.stringValue.isEmpty != true && self.slider?.doubleValue != value.value {
                         self.slider?.doubleValue = value.value
                         self.sliderValueField?.stringValue = ""
                     }
@@ -980,6 +1004,8 @@ internal class FanView: NSStackView {
     }
     
     @objc private func openLoginItems() {
+        guard #available(macOS 13, *) else { return }
+        (self.window as? PopupWindow)?.dismissIfUnlocked()
         SMCHelper.shared.openLoginItems()
     }
     
@@ -996,7 +1022,7 @@ internal class FanView: NSStackView {
         alert.addButton(withTitle: localizedString("Cancel"))
         
         if alert.runModal() == .alertFirstButtonReturn {
-            SMCHelper.shared.openLoginItems()
+            self.openLoginItems()
         }
     }
     
@@ -1008,7 +1034,7 @@ internal class FanView: NSStackView {
         alert.addButton(withTitle: localizedString("Cancel"))
         
         if alert.runModal() == .alertFirstButtonReturn {
-            SMCHelper.shared.openLoginItems()
+            self.openLoginItems()
         }
     }
     
@@ -1095,8 +1121,8 @@ private class ModeButtons: NSStackView {
     public init(frame: NSRect, mode: FanMode) {
         self.modes = .init(mode)
         
-        self.offBtn = NSButton(image: iconFromSymbol(name: "nosign", scale: .medium), target: nil, action: #selector(offMode))
-        self.turboBtn = NSButton(image: iconFromSymbol(name: "snowflake", scale: .large), target: nil, action: #selector(turboMode))
+        self.offBtn = NSButton(image: iconFromSymbol(name: "nosign", scale: .medium), target: nil, action: #selector(self.offMode))
+        self.turboBtn = NSButton(image: iconFromSymbol(name: "snowflake", scale: .large), target: nil, action: #selector(self.turboMode))
         
         super.init(frame: frame)
         
@@ -1134,7 +1160,7 @@ private class ModeButtons: NSStackView {
         self.turboBtn.isBordered = false
         self.turboBtn.target = self
         
-        self.addArrangedSubview(modes)
+        self.addArrangedSubview(self.modes)
         self.addArrangedSubview(self.offBtn)
         self.addArrangedSubview(self.turboBtn)
         
@@ -1146,7 +1172,7 @@ private class ModeButtons: NSStackView {
             self.turboBtn.heightAnchor.constraint(equalToConstant: self.frame.height)
         ])
         
-        NotificationCenter.default.addObserver(self, selector: #selector(syncFanMode), name: .syncFansControl, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.syncFanMode), name: .syncFansControl, object: nil)
     }
     
     required init?(coder: NSCoder) {
@@ -1158,7 +1184,7 @@ private class ModeButtons: NSStackView {
     }
     
     override func updateLayer() {
-        self.layer?.backgroundColor = (isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 245/255, green: 245/255, blue: 245/255, alpha: 1)).cgColor
+        self.layer?.backgroundColor = (self.isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 245/255, green: 245/255, blue: 245/255, alpha: 1)).cgColor
     }
     
     @objc private func offMode(_ sender: NSButton) {
@@ -1257,7 +1283,7 @@ private class ModeSwitch: NSStackView {
     public var manualCallback: (() -> Void)?
     
     private var autoBtn: NSButton = {
-        let button: NSButton = NSButton(title: localizedString("Automatic"), target: nil, action: #selector(autoMode))
+        let button: NSButton = NSButton(title: localizedString("Automatic"), target: nil, action: #selector(ModeSwitch.autoMode))
         button.setButtonType(.toggle)
         button.isBordered = false
         button.wantsLayer = true
@@ -1271,7 +1297,7 @@ private class ModeSwitch: NSStackView {
     }()
     
     private var manualBtn: NSButton = {
-        let button: NSButton = NSButton(title: localizedString("Manual"), target: nil, action: #selector(manualMode))
+        let button: NSButton = NSButton(title: localizedString("Manual"), target: nil, action: #selector(ModeSwitch.manualMode))
         button.setButtonType(.toggle)
         button.isBordered = false
         button.wantsLayer = true
@@ -1285,7 +1311,7 @@ private class ModeSwitch: NSStackView {
     }()
     
     private var selectedColor: CGColor {
-        (isDarkMode ? NSColor(red: 95/255, green: 95/255, blue: 95/255, alpha: 1) : .textBackgroundColor).cgColor
+        (self.isDarkMode ? NSColor(red: 95/255, green: 95/255, blue: 95/255, alpha: 1) : .textBackgroundColor).cgColor
     }
     
     init(_ mode: FanMode) {
@@ -1321,7 +1347,7 @@ private class ModeSwitch: NSStackView {
     }
     
     override func updateLayer() {
-        self.layer?.backgroundColor = (isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 225/255, green: 225/255, blue: 225/255, alpha: 1)).cgColor
+        self.layer?.backgroundColor = (self.isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 225/255, green: 225/255, blue: 225/255, alpha: 1)).cgColor
         self.autoBtn.layer?.backgroundColor = self.autoBtn.state == .on ? self.selectedColor : NSColor.clear.cgColor
         self.manualBtn.layer?.backgroundColor = self.manualBtn.state == .on ? self.selectedColor : NSColor.clear.cgColor
     }

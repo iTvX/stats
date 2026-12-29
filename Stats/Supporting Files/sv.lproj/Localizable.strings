@@ -68,7 +68,6 @@
 "Cube" = "Kubisk";
 "Logarithmic" = "Logaritmisk";
 "Fixed scale" = "Fast skala";
-"Cores" = "Kärnor";
 "Core" = "Kärna"; // translategemma:4b
 "Settings" = "Inställningar";
 "Name" = "Namn";
@@ -103,6 +102,9 @@
 "60 sec" = "60 sek"; // gemma4:31b
 "Eject" = "Avmontera"; // qwen3.8:27b
 "Enable" = "Aktivera"; // qwen3.8:27b
+"History" = "Historik"; // gpt-6
+"Search" = "Sök"; // gpt-6
+"No results" = "Inga resultat"; // gpt-6
 
 // Setup
 "Stats Setup" = "Stats-installation";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Inga notifikationer tillgängliga i denna modul";
 "Open Calendar" = "Öppna Kalender";
 "Toggle the module" = "Växla modulen"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Förhandsvisning är inte tillgänglig när modulen är inaktiverad.";
 "Open System Stats" = "Öppna System Stats"; // gemma4:31b
 "Close module settings" = "Stäng modulinställningar"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Pausa Stats";
 "Resume the Stats" = "Återuppta Stats";
 "Combined modules" = "Kombinerade moduler";
-"Show icon instead of widgets" = "Visa ikon istället för widgetar";
+"App icon" = "Appikon";
+"Mini bars" = "Ministaplar";
+"Concentric rings" = "Koncentriska ringar";
+"Arc dial" = "Bågmätare";
+"Menu bar" = "Menyrad";
+"Alternate details on click" = "Växla detaljer vid klick";
+"Hold Option or Shift, or both." = "Håll ned Option eller Shift, eller båda.";
 "Combined details" = "Kombinerade detaljer";
 "Spacing" = "Mellanrum";
 "Choose file" = "Välj fil"; // translategemma:4b
 "Stress tests" = "Stresstester"; // gemma4:31b
 "Keep the menubar items position" = "Behåll positionen på elementen i menylisten"; // qwen3.8:27b
+"Keep notifications after recovery" = "Behåll notifikationer när värdena är normala igen";
 
 // Dashboard
 "Serial number" = "Serienummer";
@@ -207,6 +217,7 @@
 "Frame" = "Ram";
 "Value" = "Värde";
 "Colorize" = "Färglägg";
+"Gradient fill" = "Övertoningsfyllning";
 "Colorize value" = "Färglägg värde";
 "Additional information" = "Mer information";
 "Base" = "Bas";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Öppna modulinställningar";
 "Update interval" = "Uppdateringsintervall";
+"Live" = "Realtid";
 "Usage history" = "Användningshistorik";
 "Details" = "Detaljer";
 "Top processes" = "Topprocesser";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU-användning";
-"CPU temperature" = "CPU-temperatur";
-"CPU frequency" = "CPU-frekvens";
 "System" = "System";
 "User" = "Användare";
 "Idle" = "Inaktiv";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU-användning";
 "Model" = "Modell";
 "Status" = "Status";
-"Utilization" = "Användning";
-"Renderer utilization" = "Render-användning";
-"Renderer utilization history" = "Render-användningshistorik"; // qwen3.8:27b
-"Tiler utilization" = "Tiler-användning";
-"Tiler utilization history" = "Tiler-utnyttjandehistorik"; // qwen3.8:27b
 "GPU usage threshold" = "Tröskelvärde för GPU-användning";
 "GPU usage is" = "GPU-användningen är %0";
 "ANE utilization" = "ANE-utnyttjande"; // qwen3.8:27b
-"ANE utilization history" = "ANE-användningshistorik"; // qwen3.8:27b
-"FPS history" = "FPS-historik"; // qwen3.8:27b
-"GPU utilization history" = "Historik över GPU-utnyttjande"; // qwen3.8:27b
+"Memory usage history" = "Historik över minnesanvändning";
 
 // RAM
 "Memory usage" = "Minnesanvändning";
 "Memory pressure" = "Minnestryck";
-"Total" = "Totalt";
 "Used" = "Använt";
 "App" = "Appminne";
 "Wired" = "Resident minne";
@@ -426,6 +428,8 @@
 "Public IP" = "Publik IP";
 "Local IP" = "Lokal IP";
 "Interface" = "Gränssnitt";
+"Up" = "Aktiverat";
+"Down" = "Inaktiverat";
 "Physical address" = "Fysisk adress";
 "Refresh" = "Uppdatera";
 "Network interface" = "Nätverksgränssnitt";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Återställ dataanvändning";
 "VPN mode" = "VPN-läge";
 "Standard" = "Standard";
+"Wi-Fi standard" = "Wi-Fi-standard";
 "Security" = "Säkerhet";
 "Channel" = "Kanal";
 "Autodetection" = "Autodetektering";
 "Widget activation threshold" = "Widgetaktiveringströskel";
 "Internet connection" = "Internetanslutning";
+"Online" = "Online";
+"Offline" = "Offline";
 "Connectivity host" = "Anslutningsvärd";
 "Leave empty to disable the check" = "Lämna tomt för att inaktivera kontrollen";
 "Connectivity history" = "Anslutningshistorik";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Var 24:e timme";
 "Last reset" = "Senaste återställning %0 sedan";
 "Latency" = "Fördröjning";
+"Jitter" = "Jitter";
 "Address" = "Adress"; // translategemma:4b
 "WiFi network" = "WiFi-nätverk"; // translategemma:4b
 "Local IP changed" = "Lokal IP har ändrats"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "Brus"; // qwen3.8:27b
 "Signal" = "Signal";
 "Speed" = "Hastighet"; // qwen3.8:27b
+"Link speed" = "Länkhastighet";
 "Network interface changed" = "Nätverksgränssnittet ändrades"; // qwen3.8:27b
 "WiFi network changed" = "WiFi-nätverk ändrades"; // qwen3.8:27b
 "This will be visible in the text widget" = "Detta kommer att vara synligt i textwidgeten"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth tröskel"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Klockor";
 "Time zone" = "Tidszon";
 "Local" = "Lokal";
 "Calendar" = "Kalender";
@@ -560,6 +570,7 @@
 "Identificator" = "Identifierare"; // qwen3.8:27b
 "Plan" = "Plan";
 "Monitoring" = "Övervakning"; // qwen3.8:27b
+"Modules" = "Moduler";
 "Control" = "Kontroll"; // qwen3.8:27b
 "Update" = "Uppdatera"; // qwen3.8:27b
 "Sign in" = "Logga in"; // qwen3.8:27b

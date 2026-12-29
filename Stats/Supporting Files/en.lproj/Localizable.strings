@@ -68,7 +68,6 @@
 "Cube" = "Cube";
 "Logarithmic" = "Logarithmic";
 "Fixed scale" = "Fixed";
-"Cores" = "Cores";
 "Core" = "Core";
 "Settings" = "Settings";
 "Name" = "Name";
@@ -103,6 +102,9 @@
 "60 sec" = "60 sec";
 "Eject" = "Eject";
 "Enable" = "Enable";
+"History" = "History";
+"Search" = "Search";
+"No results" = "No results";
 
 // Setup
 "Stats Setup" = "Stats Setup";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "No notifications available in this module";
 "Open Calendar" = "Open Calendar";
 "Toggle the module" = "Toggle the module";
+"Preview is unavailable while module is disabled." = "Preview is unavailable while module is disabled.";
 "Open System Stats" = "Open System Stats";
 "Close module settings" = "Close module settings";
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Pause the Stats";
 "Resume the Stats" = "Resume the Stats";
 "Combined modules" = "Combined modules";
-"Show icon instead of widgets" = "Show icon instead of widgets";
+"Menu bar" = "Menu bar";
+"App icon" = "App icon";
+"Mini bars" = "Mini bars";
+"Concentric rings" = "Concentric rings";
+"Arc dial" = "Arc dial";
 "Combined details" = "Combined details";
+"Alternate details on click" = "Alternate details on click";
+"Hold Option or Shift, or both." = "Hold Option or Shift, or both.";
 "Spacing" = "Spacing";
 "Choose file" = "Choose file";
 "Stress tests" = "Stress tests";
 "Keep the menubar items position" = "Keep the menubar items position";
+"Keep notifications after recovery" = "Keep notifications after recovery";
 
 // Dashboard
 "Serial number" = "Serial number";
@@ -208,6 +218,7 @@
 "Value" = "Value";
 "Colorize" = "Colorize";
 "Colorize value" = "Colorize value";
+"Gradient fill" = "Gradient fill";
 "Additional information" = "Additional information";
 "Base" = "Base";
 "Display mode" = "View mode";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Open module settings";
 "Update interval" = "Update interval";
+"Live" = "Live";
 "Usage history" = "Usage history";
 "Details" = "Details";
 "Top processes" = "Top processes";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU usage";
-"CPU temperature" = "CPU temperature";
-"CPU frequency" = "CPU frequency";
 "System" = "System";
 "User" = "User";
 "Idle" = "Idle";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU utilization";
 "Model" = "Model";
 "Status" = "Status";
-"Utilization" = "Utilization";
-"Renderer utilization" = "Renderer utilization";
-"Renderer utilization history" = "Renderer utilization history";
-"Tiler utilization" = "Tiler utilization";
-"Tiler utilization history" = "Tiler utilization history";
 "GPU usage threshold" = "GPU usage threshold";
 "GPU usage is" = "GPU usage is %0";
 "ANE utilization" = "ANE utilization";
-"ANE utilization history" = "ANE utilization history";
-"FPS history" = "FPS history";
-"GPU utilization history" = "GPU utilization history";
+"Memory usage history" = "Memory usage history";
 
 // RAM
 "Memory usage" = "Memory usage";
 "Memory pressure" = "Memory pressure";
-"Total" = "Total";
 "Used" = "Used";
 "App" = "App";
 "Wired" = "Wired";
@@ -426,6 +428,8 @@
 "Public IP" = "Public IP";
 "Local IP" = "Local IP";
 "Interface" = "Interface";
+"Up" = "Up";
+"Down" = "Down";
 "Physical address" = "Physical address";
 "Refresh" = "Refresh";
 "Network interface" = "Network interface";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Reset data usage";
 "VPN mode" = "VPN mode";
 "Standard" = "Standard";
+"Wi-Fi standard" = "Wi-Fi standard";
 "Security" = "Security";
 "Channel" = "Channel";
 "Autodetection" = "Autodetection";
 "Widget activation threshold" = "Widget activation threshold";
 "Internet connection" = "Internet connection";
+"Online" = "Online";
+"Offline" = "Offline";
 "Connectivity host" = "Connectivity host";
 "Leave empty to disable the check" = "Leave empty to disable the check";
 "Connectivity history" = "Connectivity history";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Every 24 hours";
 "Last reset" = "Last reset %0 ago";
 "Latency" = "Latency";
+"Jitter" = "Jitter";
 "Address" = "Address";
 "WiFi network" = "WiFi network";
 "Local IP changed" = "Local IP has changed";
@@ -464,6 +472,7 @@
 "Noise" = "Noise";
 "Signal" = "Signal";
 "Speed" = "Speed";
+"Link speed" = "Link speed";
 "Network interface changed" = "Network interface changed";
 "WiFi network changed" = "WiFi network changed";
 "This will be visible in the text widget" = "This will be visible in the text widget";
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth threshold";
 
 // Clock
+"Clocks" = "Clocks";
 "Time zone" = "Time zone";
 "Local" = "Local";
 "Calendar" = "Calendar";
@@ -560,6 +570,7 @@
 "Identificator" = "Identificator";
 "Plan" = "Plan";
 "Monitoring" = "Monitoring";
+"Modules" = "Modules";
 "Control" = "Control";
 "Update" = "Update";
 "Sign in" = "Sign in";

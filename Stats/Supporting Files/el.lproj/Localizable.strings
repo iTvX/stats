@@ -68,7 +68,6 @@
 "Cube" = "Κυβικό";
 "Logarithmic" = "Λογαριθμικό";
 "Fixed scale" = "Σταθερό"; // gemma4:31b
-"Cores" = "Πυρήνες";
 "Core" = "Πύρήνας"; // gemma4:31b
 "Settings" = "Ρυθμίσεις";
 "Name" = "Όνομα"; // translategemma:4b
@@ -103,6 +102,9 @@
 "60 sec" = "60 δευτ"; // gemma4:31b
 "Eject" = "Αποσύνδεση"; // qwen3.8:27b
 "Enable" = "Ενεργοποίηση"; // qwen3.8:27b
+"History" = "Ιστορικό"; // gpt-6
+"Search" = "Αναζήτηση"; // gpt-6
+"No results" = "Δεν υπάρχουν αποτελέσματα"; // gpt-6
 
 // Setup
 "Stats Setup" = "Εγκατάσταση Stats";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Δεν υπάρχουν διαθέσιμες ειδοποιήσεις σε αυτήν τη μονάδα"; // gemma4:31b
 "Open Calendar" = "Άνοιγμα Ημερολογίου"; // translategemma:4b
 "Toggle the module" = "Εναλλαγή της μονάδας"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Η προεπισκόπηση δεν είναι διαθέσιμη όσο η μονάδα είναι απενεργοποιημένη.";
 "Open System Stats" = "Άνοιξε το System Stats"; // gemma4:31b
 "Close module settings" = "Κλείσιμο ρυθμίσεων μονάδας"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Παύση του Stats";
 "Resume the Stats" = "Ξαναρχίζω το Stats";
 "Combined modules" = "Συνένωση ενοτήτων";
-"Show icon instead of widgets" = "Εμφάνιση εικονιδίου αντί για widgets";
+"App icon" = "Εικονίδιο εφαρμογής";
+"Mini bars" = "Μικρές μπάρες";
+"Concentric rings" = "Ομόκεντροι δακτύλιοι";
+"Arc dial" = "Τοξοειδής δείκτης";
+"Menu bar" = "Γραμμή μενού";
+"Alternate details on click" = "Εναλλαγή λεπτομερειών με κλικ";
+"Hold Option or Shift, or both." = "Κρατήστε πατημένο το Option ή το Shift, ή και τα δύο.";
 "Combined details" = "Συνδυασμένες λεπτομέρειες"; // gemma4:31b
 "Spacing" = "Κενό";
 "Choose file" = "Επιλογή αρχείου"; // gemma4:31b
 "Stress tests" = "Δοκιμές καταπόνησης"; // gemma4:31b
 "Keep the menubar items position" = "Διατήρηση της θέσης των στοιχείων της μπάρας μενού"; // qwen3.8:27b
+"Keep notifications after recovery" = "Διατήρηση ειδοποιήσεων όταν οι τιμές επανέλθουν στο φυσιολογικό";
 
 // Dashboard
 "Serial number" = "Σειριακός αριθμός";
@@ -207,6 +217,7 @@
 "Frame" = "Περίγραμμα";
 "Value" = "Τιμή";
 "Colorize" = "Χρωματισμός";
+"Gradient fill" = "Γέμισμα διαβάθμισης";
 "Colorize value" = "Χρωματισμός Τιμής";
 "Additional information" = "Επιπρόσθετες πληροφορίες";
 "Base" = "Βάση";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Άνοιγμα ρυθμίσεων ενότητας";
 "Update interval" = "Ενημέρωση μεσοδιαστήματος";
+"Live" = "Ζωντανά";
 "Usage history" = "Ιστορικό χρήσης";
 "Details" = "Λεπτομέρειες";
 "Top processes" = "Κορυφαίες διεργασίες";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "Χρήση CPU";
-"CPU temperature" = "Θερμοκρασία CPU";
-"CPU frequency" = "Συχνότητα CPU";
 "System" = "Σύστημα";
 "User" = "Χρήστης";
 "Idle" = "Αδράνεια";
@@ -317,22 +327,14 @@
 "GPU utilization" = "Χρήση GPU";
 "Model" = "Μοντέλο";
 "Status" = "Κατάσταση";
-"Utilization" = "Χρήση";
-"Renderer utilization" = "Χρήση Render"; // gemma4:31b
-"Renderer utilization history" = "Ιστορικό χρήσης Render"; // qwen3.8:27b
-"Tiler utilization" = "Χρήση Tiler"; // gemma4:31b
-"Tiler utilization history" = "Ιστορικό χρήσης Tiler"; // qwen3.8:27b
 "GPU usage threshold" = "Όριο χρήσης GPU"; // gemma4:31b
 "GPU usage is" = "Η χρήση της GPU είναι %0"; // gemma4:31b
 "ANE utilization" = "Χρήση ANE"; // qwen3.8:27b
-"ANE utilization history" = "Ιστορικό χρήσης ANE"; // qwen3.8:27b
-"FPS history" = "Ιστορικό FPS"; // qwen3.8:27b
-"GPU utilization history" = "Ιστορικό χρήσης GPU"; // qwen3.8:27b
+"Memory usage history" = "Ιστορικό χρήσης μνήμης";
 
 // RAM
 "Memory usage" = "Χρήση μνήμης";
 "Memory pressure" = "Πίεση μνήμης";
-"Total" = "Σύνολο";
 "Used" = "Χρησιμοποιήθηκε";
 "App" = "Εφαρμογή";
 "Wired" = "Δεσμευμένη";
@@ -426,6 +428,8 @@
 "Public IP" = "Δημόσια IP";
 "Local IP" = "Τοπική IP";
 "Interface" = "Διεπαφή";
+"Up" = "Ενεργοποιημένη";
+"Down" = "Απενεργοποιημένη";
 "Physical address" = "Φυσική διεύθυνση";
 "Refresh" = "Ανανέωση";
 "Network interface" = "Διεπαφή δικτύου";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Επαναφορά δεδομένων χρήσης";
 "VPN mode" = "Λειτουργία VPN";
 "Standard" = "Κανονικός";
+"Wi-Fi standard" = "Πρότυπο Wi-Fi";
 "Security" = "Ασφάλεια";
 "Channel" = "Κανάλι";
 "Autodetection" = "Αυτοανίχνευση"; // gemma4:31b
 "Widget activation threshold" = "Κατώφλι ενεργοποίησης βίντζετ"; // gemma4:31b
 "Internet connection" = "Σύνδεση στο Διαδίκτυο"; // gemma4:31b
+"Online" = "Σε σύνδεση";
+"Offline" = "Εκτός σύνδεσης";
 "Connectivity host" = "Φιλοξεγαστής συνδεσιμότητας"; // gemma4:31b
 "Leave empty to disable the check" = "Αφήστε κενό για να απενεργοποιήσετε τον έλεγχο"; // gemma4:31b
 "Connectivity history" = "Ιστορικό συνδεσιμότητας"; // gemma4:31b
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Κάθε 24 ώρες"; // translategemma:4b
 "Last reset" = "Τελευταία επαναφορά πριν από %0"; // gemma4:31b
 "Latency" = "Καθυστέρηση"; // translategemma:4b
+"Jitter" = "Διακύμανση καθυστέρησης";
 "Address" = "Διεύθυνση"; // translategemma:4b
 "WiFi network" = "Δίκτυο WiFi"; // gemma4:31b
 "Local IP changed" = "Η τοπική IP έχει αλλάξει"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "Θόρυβος"; // qwen3.8:27b
 "Signal" = "Σήμα"; // qwen3.8:27b
 "Speed" = "Ταχύτητα"; // qwen3.8:27b
+"Link speed" = "Ταχύτητα σύνδεσης";
 "Network interface changed" = "Το διαδρόμιο δικτύου άλλαξε"; // qwen3.8:27b
 "WiFi network changed" = "Το δίκτυο WiFi άλλαξε"; // qwen3.8:27b
 "This will be visible in the text widget" = "Αυτό θα είναι ορατό στο ουίτζετ κειμένου"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Όριο Bluetooth"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Ρολόγια";
 "Time zone" = "Ζώνη ώρας"; // translategemma:4b
 "Local" = "Τοπικός"; // translategemma:4b
 "Calendar" = "Ημερολόγιο"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "Αναγνωριστικό"; // qwen3.8:27b
 "Plan" = "Σχέδιο"; // qwen3.8:27b
 "Monitoring" = "Παρακολούθηση"; // qwen3.8:27b
+"Modules" = "Ενότητες";
 "Control" = "Έλεγχος"; // qwen3.8:27b
 "Update" = "Ενημέρωση"; // qwen3.8:27b
 "Sign in" = "Σύνδεση"; // qwen3.8:27b

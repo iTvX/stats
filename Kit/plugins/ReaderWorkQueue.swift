@@ -13,7 +13,7 @@ internal final class ReaderWorkQueue {
     private let lock = NSLock()
     private var pending: (() -> Void)?
     private var scheduled = false
-
+    
     func request(_ work: @escaping () -> Void) {
         self.lock.lock()
         self.pending = work
@@ -24,14 +24,14 @@ internal final class ReaderWorkQueue {
             self.queue.async { self.drain() }
         }
     }
-
+    
     /// Running OS calls finish normally; queued refreshes are discarded.
     func cancelPending() {
         self.lock.lock()
         self.pending = nil
         self.lock.unlock()
     }
-
+    
     private func drain() {
         while true {
             self.lock.lock()

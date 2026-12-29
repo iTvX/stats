@@ -6,7 +6,7 @@ private final class EnergyFixture {
     var calls = 0
     var counters: [EnergyCounter]? = []
     var collectionDelay: TimeInterval = 0
-
+    
     func cache() -> EnergySnapshotCache {
         EnergySnapshotCache(clock: { self.time }, load: {
             self.calls += 1
@@ -20,11 +20,11 @@ final class EnergyTests: XCTestCase {
     private func counter(_ joules: Double, id: String? = nil) -> EnergyCounter {
         counter("CPU Energy", joules, id: id)
     }
-
+    
     private func counter(_ name: String, _ joules: Double, id: String? = nil) -> EnergyCounter {
         EnergyCounter(id: id ?? name, name: name, joules: joules)
     }
-
+    
     func testEnergyUnitsAreConvertedWithoutGuessingUnknownUnits() {
         for (unit, raw) in [("J", 1.0), ("mJ", 1e3), ("uJ", 1e6), ("µJ", 1e6), ("μJ", 1e6), (" nJ ", 1e9), ("pJ", 1e12)] {
             XCTAssertEqual(EnergyCounter.joules(raw, unit: unit), 1)
@@ -34,7 +34,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertNil(EnergyCounter.joules(.nan, unit: "nJ"))
         XCTAssertNil(EnergyCounter.joules(.infinity, unit: "nJ"))
     }
-
+    
     func testConcurrentConsumersShareOneCollection() {
         let source = EnergyFixture()
         source.counters = [counter(10)]
@@ -44,7 +44,7 @@ final class EnergyTests: XCTestCase {
         }
         XCTAssertEqual(source.calls, 1)
     }
-
+    
     func testCacheExpiresAndUsesCollectionCompletionTime() {
         let source = EnergyFixture()
         source.counters = [counter(10)]
@@ -58,7 +58,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(cache.snapshot()?.timestamp ?? 0, 0.28, accuracy: 1e-9)
         XCTAssertEqual(source.calls, 2)
     }
-
+    
     func testConsumersKeepIndependentAveragingWindows() {
         let source = EnergyFixture()
         source.counters = [counter(0)]
@@ -76,7 +76,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(slow.read()?.cpu, 30)
         XCTAssertEqual(source.calls, 4)
     }
-
+    
     func testRepeatedCachedSnapshotDoesNotEraseLastPower() {
         let source = EnergyFixture()
         source.counters = [counter(0)]
@@ -91,7 +91,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(reader.read()?.cpu, 20)
         XCTAssertEqual(source.calls, 3)
     }
-
+    
     func testWakeInvalidationStartsANewBaselineForEveryReader() {
         let source = EnergyFixture()
         source.counters = [counter(0)]
@@ -109,7 +109,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(first.read()?.cpu, 5)
         XCTAssertEqual(second.read()?.cpu, 5)
     }
-
+    
     func testCounterResetDoesNotProduceNegativePower() {
         let source = EnergyFixture()
         source.counters = [counter(100), counter("GPU Energy", 100)]
@@ -123,7 +123,7 @@ final class EnergyTests: XCTestCase {
         source.time = 2; source.counters = [counter(8)]
         XCTAssertEqual(reader.read()?.cpu, 3)
     }
-
+    
     func testMissingAndNewChannelsDoNotReuseAnotherCounter() {
         let source = EnergyFixture()
         source.counters = [counter(10, id: "old")]
@@ -136,7 +136,7 @@ final class EnergyTests: XCTestCase {
         source.time = 3; source.counters = [counter(1000, id: "new")]
         XCTAssertEqual(reader.read()?.cpu, 0)
     }
-
+    
     func testFailureRecoveryDoesNotBridgeAnUnknownInterval() {
         let source = EnergyFixture()
         source.counters = [counter(0)]
@@ -149,7 +149,7 @@ final class EnergyTests: XCTestCase {
         source.time = 3; source.counters = [counter(1004)]
         XCTAssertEqual(reader.read()?.cpu, 4)
     }
-
+    
     func testClockRollbackAndInvalidClockResetTheBaseline() {
         let source = EnergyFixture()
         source.time = 10; source.counters = [counter(10)]
@@ -162,7 +162,7 @@ final class EnergyTests: XCTestCase {
         source.time = 6; source.counters = [counter(40)]
         XCTAssertEqual(reader.read()?.cpu, 0)
     }
-
+    
     func testExistingChannelSelectionAndANEAggregationArePreserved() {
         let source = EnergyFixture()
         let names = ["ECPU Energy", "PCPU Energy", "GPU Energy", "ANE0 Energy", "ANE1 Energy", "DRAM Energy", "PCI Energy", "ANE CPU Energy"]
@@ -179,7 +179,7 @@ final class EnergyTests: XCTestCase {
         XCTAssertEqual(result?.ram, 7)
         XCTAssertEqual(result?.pci, 8)
     }
-
+    
     func testResettingOneConsumerDoesNotResetAnother() {
         let source = EnergyFixture()
         source.counters = [counter(0)]

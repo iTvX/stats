@@ -55,7 +55,7 @@ class Notifications: NotificationsWrapper {
         }
         if Store.shared.exist(key: "\(self.module)_notifications_pressure") {
             let value = Store.shared.string(key: "\(self.module)_notifications_pressure", defaultValue: "")
-            if value != "" {
+            if !value.isEmpty {
                 Store.shared.set(key: "\(self.module)_notifications_pressure_state", value: true)
                 Store.shared.set(key: "\(self.module)_notifications_pressure_value", value: value)
                 Store.shared.remove("\(self.module)_notifications_pressure")
@@ -63,7 +63,7 @@ class Notifications: NotificationsWrapper {
         }
         if Store.shared.exist(key: "\(self.module)_notifications_swap") {
             let value = Store.shared.string(key: "\(self.module)_notifications_swap", defaultValue: "")
-            if value != ""  {
+            if !value.isEmpty {
                 Store.shared.set(key: "\(self.module)_notifications_swap_state", value: true)
                 Store.shared.remove("\(self.module)_notifications_swap")
             }
@@ -79,10 +79,6 @@ class Notifications: NotificationsWrapper {
         self.swap = Store.shared.int(key: "\(self.module)_notifications_swap_value", defaultValue: self.swap)
         self.swapUnit = SizeUnit.fromString(Store.shared.string(key: "\(self.module)_notifications_swap_unit", defaultValue: self.swapUnit.key))
         
-        self.deferContent { [weak self] in self?.buildContent(module) }
-    }
-
-    private func buildContent(_ module: ModuleType) {
         self.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Usage"), component: PreferencesSwitch(
                 action: self.toggleTotal, state: self.totalState, with: StepperInput(self.total, callback: self.changeTotal)
@@ -95,14 +91,14 @@ class Notifications: NotificationsWrapper {
         self.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Memory pressure"), component: PreferencesSwitch(
                 action: self.togglePressure, state: self.pressureState,
-                with: selectView(action: #selector(self.changePressure), items: memoryPressureLevels, selected: self.pressure)
+                with: self.selectView(action: #selector(self.changePressure), items: memoryPressureLevels, selected: self.pressure)
             ))
         ]))
         
         self.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Swap size"), component: PreferencesSwitch(
                 action: self.toggleSwap, state: self.swapState, with: StepperInput(
-                    self.swap, range: NSRange(location: 1, length: 1023), unit: self.swapUnit.key, units: SizeUnit.allCases, 
+                    self.swap, range: NSRange(location: 1, length: 1023), unit: self.swapUnit.key, units: SizeUnit.allCases,
                     callback: self.changeSwap, unitCallback: self.changeSwapUnit
                 )
             ))
@@ -126,7 +122,7 @@ class Notifications: NotificationsWrapper {
             self.checkDouble(id: self.freeID, value: free, threshold: Double(self.free)/100, title: title, subtitle: subtitle, less: true)
         }
         
-        if self.pressureState, self.pressure != "", let thresholdPair = memoryPressureLevels.first(where: {$0.key == self.pressure}) {
+        if self.pressureState, !self.pressure.isEmpty, let thresholdPair = memoryPressureLevels.first(where: {$0.key == self.pressure}) {
             if let threshold = thresholdPair.additional as? DispatchSource.MemoryPressureEvent {
                 self.checkDouble(
                     id: self.pressureID,

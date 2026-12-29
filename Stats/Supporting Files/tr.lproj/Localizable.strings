@@ -68,7 +68,6 @@
 "Cube" = "Kübik";
 "Logarithmic" = "Logaritmik";
 "Fixed scale" = "Sabit";
-"Cores" = "Çekirdekler";
 "Core" = "Çekirdek"; // gemma4:31b
 "Settings" = "Ayarlar";
 "Name" = "Ad";
@@ -103,6 +102,9 @@
 "60 sec" = "60 sn";
 "Eject" = "Çıkar"; // qwen3.8:27b
 "Enable" = "Etkinleştir"; // qwen3.8:27b
+"History" = "Geçmiş"; // gpt-6
+"Search" = "Ara"; // gpt-6
+"No results" = "Sonuç yok"; // gpt-6
 
 // Setup
 "Stats Setup" = "Stats kurulumu";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Bu modülde kullanılabilir bildirim yok";
 "Open Calendar" = "Takvimi aç";
 "Toggle the module" = "Modülü aç/kapat";
+"Preview is unavailable while module is disabled." = "Modül devre dışıyken önizleme kullanılamaz.";
 "Open System Stats" = "System Stats'ı aç"; // gemma4:31b
 "Close module settings" = "Modül ayarlarını kapat"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Stats'ı duraklat";
 "Resume the Stats" = "Stats'ı devam ettir";
 "Combined modules" = "Birleşik modüller";
-"Show icon instead of widgets" = "Widget’lar yerine simge göster";
+"App icon" = "Uygulama simgesi";
+"Mini bars" = "Mini çubuklar";
+"Concentric rings" = "Eş merkezli halkalar";
+"Arc dial" = "Yay göstergesi";
+"Menu bar" = "Menü çubuğu";
+"Alternate details on click" = "Tıklayınca ayrıntıları değiştir";
+"Hold Option or Shift, or both." = "Option veya Shift tuşunu ya da her ikisini basılı tutun.";
 "Combined details" = "Birleşik ayrıntılar";
 "Spacing" = "Aralık";
 "Choose file" = "Dosya seç";
 "Stress tests" = "Stres testleri";
 "Keep the menubar items position" = "Menü çubuğu öğelerinin konumunu koru"; // qwen3.8:27b
+"Keep notifications after recovery" = "Değerler normale döndüğünde bildirimleri sakla";
 
 // Dashboard
 "Serial number" = "Seri numarası";
@@ -207,6 +217,7 @@
 "Frame" = "Çerçeve";
 "Value" = "Değer";
 "Colorize" = "Renklendir";
+"Gradient fill" = "Gradyan dolgu";
 "Colorize value" = "Değeri renklendir";
 "Additional information" = "Ek bilgiler";
 "Base" = "Taban";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Modül ayarlarını aç";
 "Update interval" = "Güncelleme aralığı";
+"Live" = "Canlı";
 "Usage history" = "Kullanım geçmişi";
 "Details" = "Ayrıntılar";
 "Top processes" = "En yoğun işlemler";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU kullanımı";
-"CPU temperature" = "CPU sıcaklığı";
-"CPU frequency" = "CPU frekansı";
 "System" = "Sistem";
 "User" = "Kullanıcı";
 "Idle" = "Boşta";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU kullanımı";
 "Model" = "Model";
 "Status" = "Durum";
-"Utilization" = "Kullanım";
-"Renderer utilization" = "Render kullanımı";
-"Renderer utilization history" = "Render kullanım geçmişi"; // qwen3.8:27b
-"Tiler utilization" = "Tiler kullanımı";
-"Tiler utilization history" = "Tiler kullanım geçmişi"; // qwen3.8:27b
 "GPU usage threshold" = "GPU kullanım eşiği";
 "GPU usage is" = "GPU kullanımı %0";
 "ANE utilization" = "ANE kullanımı"; // qwen3.8:27b
-"ANE utilization history" = "ANE kullanım geçmişi"; // qwen3.8:27b
-"FPS history" = "FPS geçmişi"; // qwen3.8:27b
-"GPU utilization history" = "GPU kullanım geçmişi"; // qwen3.8:27b
+"Memory usage history" = "Bellek kullanım geçmişi";
 
 // RAM
 "Memory usage" = "Bellek kullanımı";
 "Memory pressure" = "Bellek baskısı";
-"Total" = "Toplam";
 "Used" = "Kullanılan";
 "App" = "Uygulama";
 "Wired" = "Sabitlenmiş";
@@ -426,6 +428,8 @@
 "Public IP" = "Genel IP";
 "Local IP" = "Yerel IP";
 "Interface" = "Arayüz";
+"Up" = "Etkin";
+"Down" = "Devre dışı";
 "Physical address" = "Fiziksel adres";
 "Refresh" = "Yenile";
 "Network interface" = "Ağ arayüzü";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Veri kullanımını sıfırla";
 "VPN mode" = "VPN modu";
 "Standard" = "Standart";
+"Wi-Fi standard" = "Wi-Fi standardı";
 "Security" = "Güvenlik";
 "Channel" = "Kanal";
 "Autodetection" = "Otomatik algılama";
 "Widget activation threshold" = "Widget etkinleştirme eşiği";
 "Internet connection" = "İnternet bağlantısı";
+"Online" = "Çevrimiçi";
+"Offline" = "Çevrimdışı";
 "Connectivity host" = "Bağlantı sunucusu";
 "Leave empty to disable the check" = "Denetimi devre dışı bırakmak için boş bırakın";
 "Connectivity history" = "Bağlantı geçmişi";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "24 saatte bir";
 "Last reset" = "Son sıfırlama %0 önce";
 "Latency" = "Gecikme";
+"Jitter" = "Gecikme dalgalanması";
 "Address" = "Adres";
 "WiFi network" = "Wi-Fi ağı";
 "Local IP changed" = "Yerel IP değişti";
@@ -464,6 +472,7 @@
 "Noise" = "Gürültü"; // qwen3.8:27b
 "Signal" = "Sinyal"; // qwen3.8:27b
 "Speed" = "Hız"; // qwen3.8:27b
+"Link speed" = "Bağlantı hızı";
 "Network interface changed" = "Ağ arayüzü değişti"; // qwen3.8:27b
 "WiFi network changed" = "WiFi ağı değişti"; // qwen3.8:27b
 "This will be visible in the text widget" = "Bu, metin widget'ında görünecek"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth eşiği"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Saatler";
 "Time zone" = "Saat dilimi";
 "Local" = "Yerel";
 "Calendar" = "Takvim";
@@ -560,6 +570,7 @@
 "Identificator" = "Kimlik"; // qwen3.8:27b
 "Plan" = "Plan";
 "Monitoring" = "İzleme"; // qwen3.8:27b
+"Modules" = "Modüller";
 "Control" = "Kontrol"; // qwen3.8:27b
 "Update" = "Güncelle"; // qwen3.8:27b
 "Sign in" = "Oturum aç"; // qwen3.8:27b

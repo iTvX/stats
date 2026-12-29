@@ -68,7 +68,6 @@
 "Cube" = "Кубично";
 "Logarithmic" = "Логаритмично";
 "Fixed scale" = "Фиксирано"; // gemma4:31b
-"Cores" = "Ядра";
 "Core" = "Ядро"; // gemma4:31b
 "Settings" = "Настройки"; // translategemma:4b
 "Name" = "Име"; // translategemma:4b
@@ -103,6 +102,9 @@
 "60 sec" = "60 сек"; // gemma4:31b
 "Eject" = "Изхвърляне"; // qwen3.8:27b
 "Enable" = "Активиране"; // qwen3.8:27b
+"History" = "История"; // gpt-6
+"Search" = "Търсене"; // gpt-6
+"No results" = "Няма резултати"; // gpt-6
 
 // Setup
 "Stats Setup" = "Настройки на Stats";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "В този модул няма налични известия"; // gemma4:31b
 "Open Calendar" = "Отвори календара"; // translategemma:4b
 "Toggle the module" = "Превключи модула"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Прегледът не е наличен, докато модулът е изключен.";
 "Open System Stats" = "Отвори System Stats"; // gemma4:31b
 "Close module settings" = "Затваряне на настройките на модула"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Паузиране на Stats";
 "Resume the Stats" = "Продължаване на Stats";
 "Combined modules" = "Комбинирани модули"; // translategemma:4b
-"Show icon instead of widgets" = "Показване на икона вместо уиджети";
+"App icon" = "Икона на приложението";
+"Mini bars" = "Мини ленти";
+"Concentric rings" = "Концентрични пръстени";
+"Arc dial" = "Дъгов индикатор";
+"Menu bar" = "Лента с менюта";
+"Alternate details on click" = "Превключване на подробностите при щракване";
+"Hold Option or Shift, or both." = "Задръжте Option или Shift, или и двата клавиша.";
 "Combined details" = "Комбинирани подробности"; // gemma4:31b
 "Spacing" = "Интервал"; // gemma4:31b
 "Choose file" = "Изберете файл"; // translategemma:4b
 "Stress tests" = "Стрес тестове"; // gemma4:31b
 "Keep the menubar items position" = "Запази позицията на елементите на лентата на менюто"; // qwen3.8:27b
+"Keep notifications after recovery" = "Запази известията, когато стойностите се нормализират";
 
 // Dashboard
 "Serial number" = "Сериен номер";
@@ -207,6 +217,7 @@
 "Frame" = "Рамка";
 "Value" = "Стойност";
 "Colorize" = "Оцветяване";
+"Gradient fill" = "Градиентно запълване";
 "Colorize value" = "Оцвети стойността";
 "Additional information" = "Допълнителна информация";
 "Base" = "Основа";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Отваряне на настройките на модула";
 "Update interval" = "Интервал на опресняване";
+"Live" = "На живо";
 "Usage history" = "История на използването";
 "Details" = "Подробности";
 "Top processes" = "Топ процеси";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "Употреба на процесора";
-"CPU temperature" = "Температура на процесора";
-"CPU frequency" = "Честота на процесора";
 "System" = "Система";
 "User" = "Потребител";
 "Idle" = "В покой";
@@ -317,22 +327,14 @@
 "GPU utilization" = "Утилизация на графичната карта";
 "Model" = "Модел";
 "Status" = "Статус";
-"Utilization" = "Утилизация";
-"Renderer utilization" = "Използване на рендерера"; // gemma4:31b
-"Renderer utilization history" = "История на натоварването на рендер"; // qwen3.8:27b
-"Tiler utilization" = "Използване на Tiler"; // gemma4:31b
-"Tiler utilization history" = "История на използването на Tiler"; // qwen3.8:27b
 "GPU usage threshold" = "Праг на използване на GPU"; // gemma4:31b
 "GPU usage is" = "Употребата на графичната карта е %0";
 "ANE utilization" = "Използване на ANE"; // qwen3.8:27b
-"ANE utilization history" = "История на използването на ANE"; // qwen3.8:27b
-"FPS history" = "История на FPS"; // qwen3.8:27b
-"GPU utilization history" = "История на използването на GPU"; // qwen3.8:27b
+"Memory usage history" = "История на използването на паметта";
 
 // RAM
 "Memory usage" = "Заета памет";
 "Memory pressure" = "Натоварване на паметта";
-"Total" = "Общо";
 "Used" = "Заета";
 "App" = "Приложения";
 "Wired" = "Зарезервирана"; // gemma4:31b
@@ -426,6 +428,8 @@
 "Public IP" = "Публично IP";
 "Local IP" = "Локално IP";
 "Interface" = "Интерфейс";
+"Up" = "Включен";
+"Down" = "Изключен";
 "Physical address" = "Физически адрес";
 "Refresh" = "Опресняване";
 "Network interface" = "Мрежов интерфейс";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Зануляване";
 "VPN mode" = "VPN режим";
 "Standard" = "Стандарт"; // translategemma:4b
+"Wi-Fi standard" = "Wi-Fi стандарт";
 "Security" = "Сигурност"; // gemma4:31b
 "Channel" = "Канал";
 "Autodetection" = "Автоматично засичане";
 "Widget activation threshold" = "Праг за активация на виджета"; // gemma4:31b
 "Internet connection" = "Интернет връзка";
+"Online" = "Онлайн";
+"Offline" = "Офлайн";
 "Connectivity host" = "Хост на свързаността"; // gemma4:31b
 "Leave empty to disable the check" = "Оставете празно, за да изключите проверката";
 "Connectivity history" = "История на свързаността"; // gemma4:31b
@@ -451,6 +458,7 @@
 "Every 24 hours" = "На всеки 24 часа"; // gemma4:31b
 "Last reset" = "Последно нулиране преди %0"; // gemma4:31b
 "Latency" = "Закъснение"; // gemma4:31b
+"Jitter" = "Колебание на закъснението";
 "Address" = "Адрес"; // translategemma:4b
 "WiFi network" = "Мрежа WiFi"; // gemma4:31b
 "Local IP changed" = "Локалният IP адрес се промени"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "Шум"; // qwen3.8:27b
 "Signal" = "Сигнал"; // qwen3.8:27b
 "Speed" = "Скорост"; // qwen3.8:27b
+"Link speed" = "Скорост на връзката";
 "Network interface changed" = "Мрежов интерфейс променен"; // qwen3.8:27b
 "WiFi network changed" = "WiFi мрежата се промени"; // qwen3.8:27b
 "This will be visible in the text widget" = "Това ще бъде видимо в текстовия виджет"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth праг"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Часовници";
 "Time zone" = "Часова зона"; // translategemma:4b
 "Local" = "Локален"; // gemma4:31b
 "Calendar" = "Календар"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "Идентификатор"; // qwen3.8:27b
 "Plan" = "План"; // qwen3.8:27b
 "Monitoring" = "Следене"; // qwen3.8:27b
+"Modules" = "Модули";
 "Control" = "Контрол"; // qwen3.8:27b
 "Update" = "Обновяване"; // qwen3.8:27b
 "Sign in" = "Вход"; // qwen3.8:27b

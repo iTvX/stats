@@ -68,7 +68,6 @@
 "Cube" = "مكعب";
 "Logarithmic" = "لوغاريتمي";
 "Fixed scale" = "مقاس ثابت";
-"Cores" = "نوى";
 "Core" = "نواة";
 "Settings" = "الإعدادات";
 "Name" = "الاسم";
@@ -103,6 +102,9 @@
 "60 sec" = "60 ثانية"; // translategemma:4b
 "Eject" = "إخراج"; // qwen3.8:27b
 "Enable" = "تفعيل"; // qwen3.8:27b
+"History" = "السجل"; // gpt-6
+"Search" = "بحث"; // gpt-6
+"No results" = "لا توجد نتائج"; // gpt-6
 
 // Setup
 "Stats Setup" = "إعدادات الإحصاءات";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "لا توجد إشعارات متاحة في هذه الوحدة";
 "Open Calendar" = "فتح التقويم"; // translategemma:4b
 "Toggle the module" = "تبديل الوحدة"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "المعاينة غير متاحة عندما تكون الوحدة معطلة.";
 "Open System Stats" = "فتح System Stats"; // gemma4:31b
 "Close module settings" = "إغلاق إعدادات الوحدة"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "إيقاف الإحصاءات";
 "Resume the Stats" = "استئناف الإحصاءات";
 "Combined modules" = "الوحدات المجتمعة";
-"Show icon instead of widgets" = "إظهار الأيقونة بدلاً من عناصر الواجهة";
+"App icon" = "أيقونة التطبيق";
+"Mini bars" = "أشرطة صغيرة";
+"Concentric rings" = "حلقات متحدة المركز";
+"Arc dial" = "مؤشر قوسي";
+"Menu bar" = "شريط القوائم";
+"Alternate details on click" = "تبديل التفاصيل عند النقر";
+"Hold Option or Shift, or both." = "اضغط مطولاً على Option أو Shift أو كليهما.";
 "Combined details" = "تفاصيل مجمعة"; // translategemma:4b
 "Spacing" = "التباعد";
 "Choose file" = "اختيار ملف"; // gemma4:31b
 "Stress tests" = "اختبارات الإجهاد"; // gemma4:31b
 "Keep the menubar items position" = "الحفاظ على موضع عناصر شريط القائمة"; // qwen3.8:27b
+"Keep notifications after recovery" = "الاحتفاظ بالإشعارات بعد عودة القيم إلى وضعها الطبيعي";
 
 // Dashboard
 "Serial number" = "الرقم التسلسلي";
@@ -207,6 +217,7 @@
 "Frame" = "إطار";
 "Value" = "قيمة";
 "Colorize" = "تلوين";
+"Gradient fill" = "تعبئة متدرجة";
 "Colorize value" = "تلوين القيمة";
 "Additional information" = "معلومات إضافية";
 "Base" = "قاعدة";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "فتح إعدادات الوحدة";
 "Update interval" = "فاصل التحديث";
+"Live" = "مباشر";
 "Usage history" = "سجل الاستخدام";
 "Details" = "التفاصيل";
 "Top processes" = "أعلى العمليات";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "استخدام المعالج";
-"CPU temperature" = "حرارة المعالج";
-"CPU frequency" = "تردد المعالج";
 "System" = "النظام";
 "User" = "المستخدم";
 "Idle" = "الخمول";
@@ -317,22 +327,14 @@
 "GPU utilization" = "استخدام GPU";
 "Model" = "النموذج";
 "Status" = "الحالة";
-"Utilization" = "استخدام";
-"Renderer utilization" = "استخدام التصيير";
-"Renderer utilization history" = "سجل استخدام التصيير"; // qwen3.8:27b
-"Tiler utilization" = "استخدام Tiler";
-"Tiler utilization history" = "سجل استخدام Tiler"; // qwen3.8:27b
 "GPU usage threshold" = "عتبة استخدام GPU";
 "GPU usage is" = "استخدام GPU %0";
 "ANE utilization" = "استخدام ANE"; // qwen3.8:27b
-"ANE utilization history" = "سجل استخدام ANE"; // qwen3.8:27b
-"FPS history" = "سجل FPS"; // qwen3.8:27b
-"GPU utilization history" = "سجل استخدام GPU"; // qwen3.8:27b
+"Memory usage history" = "سجل استخدام الذاكرة";
 
 // RAM
 "Memory usage" = "استخدام الذاكرة";
 "Memory pressure" = "ضغط الذاكرة";
-"Total" = "الإجمالي";
 "Used" = "المستخدمة";
 "App" = "التطبيق";
 "Wired" = "المثبتة";
@@ -426,6 +428,8 @@
 "Public IP" = "عنوان IP العام";
 "Local IP" = "عنوان IP المحلي";
 "Interface" = "واجهة";
+"Up" = "مفعّل";
+"Down" = "معطّل";
 "Physical address" = "العنوان الفيزيائي";
 "Refresh" = "تحديث";
 "Network interface" = "واجهة الشبكة";
@@ -437,11 +441,14 @@
 "Reset data usage" = "إعادة تعيين استخدام البيانات";
 "VPN mode" = "وضع VPN";
 "Standard" = "قياسي";
+"Wi-Fi standard" = "معيار Wi-Fi";
 "Security" = "أمان";
 "Channel" = "قناة";
 "Autodetection" = "الكشف التلقائي";
 "Widget activation threshold" = "عتبة تفعيل الودجت";
 "Internet connection" = "اتصال بالإنترنت";
+"Online" = "متصل";
+"Offline" = "غير متصل";
 "Connectivity host" = "مضيف الاتصال";
 "Leave empty to disable the check" = "اتركه فارغًا لتعطيل الفحص";
 "Connectivity history" = "سجل الاتصال";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "كل 24 ساعة";
 "Last reset" = "آخر إعادة تعيين منذ %0";
 "Latency" = "تأخير";
+"Jitter" = "تفاوت زمن الاستجابة";
 "Address" = "العنوان"; // translategemma:4b
 "WiFi network" = "شبكة WiFi"; // gemma4:31b
 "Local IP changed" = "تغير عنوان IP المحلي"; // translategemma:4b
@@ -464,6 +472,7 @@
 "Noise" = "الضوضاء"; // qwen3.8:27b
 "Signal" = "الإشارة"; // qwen3.8:27b
 "Speed" = "السرعة"; // qwen3.8:27b
+"Link speed" = "سرعة الارتباط";
 "Network interface changed" = "تغيّرت واجهة الشبكة"; // qwen3.8:27b
 "WiFi network changed" = "تغيّرت شبكة WiFi"; // qwen3.8:27b
 "This will be visible in the text widget" = "سيكون هذا مرئيًا في ويدجت النص"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "عتبة Bluetooth"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "الساعات";
 "Time zone" = "المنطقة الزمنية";
 "Local" = "محلي";
 "Calendar" = "التقويم"; // gemma4:31b
@@ -560,6 +570,7 @@
 "Identificator" = "المعرّف"; // qwen3.8:27b
 "Plan" = "الخطة"; // qwen3.8:27b
 "Monitoring" = "المراقبة"; // qwen3.8:27b
+"Modules" = "الوحدات";
 "Control" = "التحكم"; // qwen3.8:27b
 "Update" = "تحديث"; // qwen3.8:27b
 "Sign in" = "تسجيل الدخول"; // qwen3.8:27b

@@ -20,29 +20,29 @@ final class WidgetPerformanceTests: XCTestCase {
         let recorder = class_getInstanceMethod(NSView.self, #selector(NSView.stats_recordNeedsDisplay(_:)))!
         method_exchangeImplementations(original, recorder)
     }
-
+    
     override func setUp() {
         self.exchangeInvalidationRecorder()
     }
-
+    
     override func tearDown() {
         self.exchangeInvalidationRecorder()
     }
-
+    
     private func beginRecording(_ view: NSView) {
         objc_setAssociatedObject(view, &invalidationKey, NSNumber(value: 0), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
-
+    
     private func invalidations(_ view: NSView) -> Int {
         (objc_getAssociatedObject(view, &invalidationKey) as? NSNumber)?.intValue ?? 0
     }
-
+    
     private func drainMainQueue() {
         let drained = expectation(description: "main queue drained")
         DispatchQueue.main.async { drained.fulfill() }
         wait(for: [drained], timeout: 2)
     }
-
+    
     func testMiniSkipsInvisibleValueChanges() {
         let view = Mini(title: "CPU", config: ["Color": SColor.monochrome.key], preview: true)
         view.setValue(0.401)
@@ -55,7 +55,7 @@ final class WidgetPerformanceTests: XCTestCase {
         drainMainQueue()
         XCTAssertGreaterThan(invalidations(view), 0)
     }
-
+    
     func testMiniPreservesColorThresholdUpdates() {
         let view = Mini(title: "CPU", config: ["Color": SColor.utilization.key], preview: true)
         view.setValue(0.6)
@@ -65,7 +65,7 @@ final class WidgetPerformanceTests: XCTestCase {
         drainMainQueue()
         XCTAssertGreaterThan(invalidations(view), 0)
     }
-
+    
     func testMiniUnitsAndLabelsStillInvalidate() {
         let view = Mini(title: "CPU", config: nil, preview: true)
         beginRecording(view)
@@ -82,7 +82,7 @@ final class WidgetPerformanceTests: XCTestCase {
         drainMainQueue()
         XCTAssertEqual(invalidations(view), 0)
     }
-
+    
     func testStackSkipsIdenticalTextButUpdatesChangedLabelsAndMembership() {
         let view = StackWidget(title: "Sensors", config: nil, preview: true)
         let values = [Stack_t(key: "power", value: "20W", label: "Power")]
@@ -100,9 +100,9 @@ final class WidgetPerformanceTests: XCTestCase {
         drainMainQueue()
         XCTAssertGreaterThan(invalidations(view), 0)
     }
-
+    
     func testLineChartUsesExistingHistoryAndRefreshDoesNotAppendOrDrawWhileHidden() {
-        let history = LineChartData(num: 3)
+        let history = LineChartData(capacity: 3)
         for index in 0..<3 {
             var point = DoubleValue(Double(index))
             point.ts = Date(timeIntervalSince1970: Double(index))
@@ -117,14 +117,14 @@ final class WidgetPerformanceTests: XCTestCase {
         view.setScale(.none)
         XCTAssertEqual(history.snapshot().compactMap { $0?.value }, [1, 2, 3])
         beginRecording(view)
-        for _ in 0..<1000 { view.refresh() }
+        for _ in 0..<1000 { view.historyUpdated() }
         drainMainQueue()
         XCTAssertEqual(invalidations(view), 0)
         XCTAssertEqual(history.snapshot().compactMap { $0?.value }, [1, 2, 3])
     }
-
+    
     func testLineChartResizeAndReplacementUpdateItsSharedHistory() {
-        let history = LineChartData(num: 120)
+        let history = LineChartData(capacity: 120)
         let view = LineChartView(num: 120, history: history)
         view.reinit(6)
         view.setScale(.none)

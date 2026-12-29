@@ -35,6 +35,8 @@ public class StackWidget: WidgetWrapper {
     private var alignmentState: String = "left"
     
     private var values: [Stack_t] = []
+    private let fitToContent: Bool
+    private var stickyWidths: [String: CGFloat] = [:]
     private let textCache = WidgetTextCache(limit: 256)
     
     private var oneRowWidth: CGFloat = 45
@@ -50,6 +52,7 @@ public class StackWidget: WidgetWrapper {
     }
     
     public init(title: String, config: NSDictionary?, preview: Bool = false) {
+        self.fitToContent = config?["Fit to content"] as? Bool ?? false
         if let config, preview {
             if let previewConfig = config["Preview"] as? NSDictionary {
                 if let value = previewConfig["Values"] as? String {
@@ -69,7 +72,9 @@ public class StackWidget: WidgetWrapper {
         
         if !preview {
             self.modeState = StackMode(rawValue: Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_mode", defaultValue: self.modeState.rawValue)) ?? .auto
-            self.fixedSizeState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_size", defaultValue: self.fixedSizeState)
+            if !self.fitToContent {
+                self.fixedSizeState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_size", defaultValue: self.fixedSizeState)
+            }
             self.monospacedFontState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_monospacedFont", defaultValue: self.monospacedFontState)
             self.alignmentState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_alignment", defaultValue: self.alignmentState)
         }
@@ -151,7 +156,7 @@ public class StackWidget: WidgetWrapper {
         }
         totalWidth += Constants.Widget.spacing // closing space
         
-        guard abs(self.frame.width - totalWidth) > 2 else { return }
+        guard self.fitToContent || abs(self.frame.width - totalWidth) > 2 else { return }
         self.setWidth(totalWidth)
     }
     
@@ -180,7 +185,7 @@ public class StackWidget: WidgetWrapper {
         
         var width: CGFloat = self.oneRowWidth
         if !fixedSizeState {
-            width = entry.width.rounded(.up) + 2
+            width = self.columnWidth(entry.width, key: "one|\(element.key)")
         }
         
         let rect = CGRect(x: x, y: (Constants.Widget.height-13)/2, width: width, height: 13)
@@ -219,7 +224,8 @@ public class StackWidget: WidgetWrapper {
         
         var width: CGFloat = self.twoRowWidth
         if !fixedSizeState {
-            width = max(20, max(top.width, bottom?.width ?? 0)).rounded(.up) + 2
+            let key = "two|\(topElement.key)|\(bottomElement?.key ?? "")"
+            width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 20)
         }
         
         top.string.draw(with: CGRect(x: x, y: rowHeight+1, width: width, height: rowHeight))
@@ -228,6 +234,14 @@ public class StackWidget: WidgetWrapper {
         }
         
         return width
+    }
+    
+    private func columnWidth(_ textWidth: CGFloat, key: String, minimumTextWidth: CGFloat = 0) -> CGFloat {
+        let width = textWidth.rounded(.up) + 2
+        if self.fitToContent { return width }
+        let peakWidth = max(width, self.stickyWidths[key] ?? (minimumTextWidth + 2))
+        self.stickyWidths[key] = peakWidth
+        return peakWidth
     }
     
     public func setValues(_ values: [Stack_t]) {
@@ -272,23 +286,23 @@ public class StackWidget: WidgetWrapper {
         let view = SettingsContainerView()
         
         var rows = [
-            PreferencesRow(localizedString("Display mode"), component: selectView(
+            PreferencesRow(localizedString("Display mode"), component: self.selectView(
                 action: #selector(self.changeDisplayMode),
                 items: SensorsWidgetMode,
                 selected: self.modeState.rawValue
             )),
-            PreferencesRow(localizedString("Monospaced font"), component: switchView(
+            PreferencesRow(localizedString("Monospaced font"), component: self.switchView(
                 action: #selector(self.toggleMonospacedFont),
                 state: self.monospacedFontState
             )),
-            PreferencesRow(localizedString("Alignment"), component: selectView(
+            PreferencesRow(localizedString("Alignment"), component: self.selectView(
                 action: #selector(self.toggleAlignment),
                 items: Alignments,
                 selected: self.alignmentState
             ))
         ]
-        if self.title != "Clock" {
-            rows.append(PreferencesRow(localizedString("Static width"), component: switchView(
+        if !self.fitToContent {
+            rows.append(PreferencesRow(localizedString("Static width"), component: self.switchView(
                 action: #selector(self.toggleSize),
                 state: self.fixedSizeState
             )))
@@ -368,7 +382,7 @@ private class OrderTableView: NSView, NSTableViewDelegate, NSTableViewDataSource
         self.tableView.headerView = nil
         self.tableView.backgroundColor = NSColor.clear
         self.tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
-        self.tableView.registerForDraggedTypes([dragDropType])
+        self.tableView.registerForDraggedTypes([self.dragDropType])
         self.tableView.gridColor = .gridColor
         self.tableView.gridStyleMask = [.solidVerticalGridLineMask, .solidHorizontalGridLineMask]
         self.tableView.style = .plain

@@ -23,15 +23,14 @@ internal class SensorsReader: Reader<Sensors_List> {
     private var HIDState: Bool {
         Store.shared.bool(key: "Sensors_hid", defaultValue: false)
     }
-    private var unknownSensorsState: Bool
+    private var unknownSensorsState: Bool = Store.shared.bool(key: "Sensors_unknown", defaultValue: false)
     
     private let energyReader = EnergyRateReader()
     
-    init(callback: @escaping (T?) -> Void = {_ in }) {
-        self.unknownSensorsState = Store.shared.bool(key: "Sensors_unknown", defaultValue: false)
-        super.init(.sensors, defaultInterval: ReaderDefaults.sensors, callback: callback)
-        
-        self.list.sensors = self.sensors()
+    public override func setup() {
+        self.defaultInterval = 3
+        let sensors = self.sensors()
+        self.updateSensorList { _ in sensors }
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(self.resetHIDSensors), name: NSWorkspace.didWakeNotification, object: nil)
     }
     
@@ -40,15 +39,15 @@ internal class SensorsReader: Reader<Sensors_List> {
         AppleSiliconSensorsReset()
     }
     
+    public override func pause() {
+        super.pause()
+        self.energyReader.reset()
+    }
+    
     public override func stop() {
         super.stop()
         self.energyReader.reset()
         self.resetHIDSensors()
-    }
-
-    public override func pause() {
-        super.pause()
-        self.energyReader.reset()
     }
     
     public override func terminate() {
@@ -57,6 +56,18 @@ internal class SensorsReader: Reader<Sensors_List> {
     
     @objc private func resetHIDSensors() {
         AppleSiliconSensorsReset()
+    }
+    
+    private func updateSensorList(_ transform: ([Sensor_p]) -> [Sensor_p]) {
+        self.list.update { current in
+            let sensors = transform(current)
+            var names: [String: String] = [:]
+            for sensor in sensors where sensor.group != .unknown && names[sensor.key] == nil {
+                names[sensor.key] = sensor.name
+            }
+            SystemStats.shared.setSensorNames(names)
+            return sensors
+        }
     }
     
     private func sensors() -> [Sensor_p] {
@@ -340,7 +351,7 @@ extension SensorsReader {
             maxPercentage: fans.compactMap { $0.speedPercentage }.max(), isComputed: true
         )
     }
-
+    
     private func loadFans(_ count: Int) -> [Sensor_p] {
         debug("Found \(Int(count)) fans", log: self.log)
         
@@ -509,12 +520,12 @@ extension SensorsReader {
     public func HIDCallback() {
         if self.HIDState {
             let hidSensors = self.initHIDSensors()
-            self.list.update { current in
+            self.updateSensorList { current in
                 current + hidSensors.filter({ (s: Sensor_p) in !current.contains(where: { $0.key == s.key }) })
             }
         } else {
             self.resetHIDSensors()
-            self.list.update { current in
+            self.updateSensorList { current in
                 current.filter({ $0.group != .hid })
             }
         }

@@ -68,7 +68,6 @@
 "Cube" = "ลูกบาศก์";
 "Logarithmic" = "ลอการิทึม";
 "Fixed scale" = "คงที่"; // gemma4:31b
-"Cores" = "คอร์";
 "Core" = "คอร์"; // gemma4:31b
 "Settings" = "การตั้งค่า";
 "Name" = "ชื่อ"; // translategemma:4b
@@ -103,6 +102,9 @@
 "60 sec" = "60 วินาที"; // translategemma:4b
 "Eject" = "ดีดออก"; // qwen3.8:27b
 "Enable" = "เปิดใช้งาน"; // qwen3.8:27b
+"History" = "ประวัติ"; // gpt-6
+"Search" = "ค้นหา"; // gpt-6
+"No results" = "ไม่พบผลลัพธ์"; // gpt-6
 
 // Setup
 "Stats Setup" = "การตั้งค่าสถิติ";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "ไม่มีการแจ้งเตือนที่พร้อมใช้งานในโมดูลนี้"; // gemma4:31b
 "Open Calendar" = "เปิดปฏิทิน"; // translategemma:4b
 "Toggle the module" = "สลับโมดูล"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "ไม่สามารถแสดงตัวอย่างได้ขณะที่โมดูลถูกปิดใช้งาน";
 "Open System Stats" = "เปิด System Stats"; // gemma4:31b
 "Close module settings" = "ปิดการตั้งค่าโมดูล"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "หยุด Stats";
 "Resume the Stats" = "เริ่มต้น Stats";
 "Combined modules" = "โมดูลผสม";
-"Show icon instead of widgets" = "แสดงไอคอนแทนวิดเจ็ต";
+"App icon" = "ไอคอนแอป";
+"Mini bars" = "แถบขนาดเล็ก";
+"Concentric rings" = "วงแหวนร่วมศูนย์กลาง";
+"Arc dial" = "มาตรวัดแบบโค้ง";
+"Menu bar" = "แถบเมนู";
+"Alternate details on click" = "สลับรายละเอียดเมื่อคลิก";
+"Hold Option or Shift, or both." = "กด Option หรือ Shift หรือทั้งสองปุ่มค้างไว้";
 "Combined details" = "รายละเอียดรวม"; // gemma4:31b
 "Spacing" = "ระยะห่าง"; // translategemma:4b
 "Choose file" = "เลือกไฟล์"; // translategemma:4b
 "Stress tests" = "สเตรสเทสต์"; // translategemma:4b
 "Keep the menubar items position" = "คงตำแหน่งของรายการในแถบเมนู"; // qwen3.8:27b
+"Keep notifications after recovery" = "เก็บการแจ้งเตือนไว้เมื่อค่ากลับสู่ปกติ";
 
 // Dashboard
 "Serial number" = "หมายเลขซีเรียล";
@@ -207,6 +217,7 @@
 "Frame" = "เฟรม";
 "Value" = "ค่า";
 "Colorize" = "สีสัน";
+"Gradient fill" = "การเติมสีไล่ระดับ";
 "Colorize value" = "ใส่สีให้ค่า";
 "Additional information" = "ข้อมูลเพิ่มเติม";
 "Base" = "ฐาน";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "เปิดการตั้งค่าโมดูล";
 "Update interval" = "ช่วงเวลาอัปเดต";
+"Live" = "เรียลไทม์";
 "Usage history" = "ประวัติการใช้งาน";
 "Details" = "รายละเอียด";
 "Top processes" = "กระบวนการบนสุด";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "การใช้งาน CPU";
-"CPU temperature" = "อุณหภูมิ CPU";
-"CPU frequency" = "ความถี่ CPU";
 "System" = "ระบบ";
 "User" = "ผู้ใช้";
 "Idle" = "ว่างเปล่า";
@@ -317,22 +327,14 @@
 "GPU utilization" = "ปริมาณการใช้งาน GPU";
 "Model" = "โมเดล";
 "Status" = "สถานะ";
-"Utilization" = "ปริมาณการใช้งาน";
-"Renderer utilization" = "ปริมาณการใช้งาน Render";
-"Renderer utilization history" = "ประวัติการใช้งานเรนเดอร์"; // qwen3.8:27b
-"Tiler utilization" = "ปริมาณการใช้งาน Tiler";
-"Tiler utilization history" = "ประวัติการใช้งานไทเลอร์"; // qwen3.8:27b
 "GPU usage threshold" = "เกณฑ์การใช้งาน GPU";
 "GPU usage is" = "ปริมาณการใช้งาน GPU คือ %0";
 "ANE utilization" = "การใช้งาน ANE"; // qwen3.8:27b
-"ANE utilization history" = "ประวัติการใช้งาน ANE"; // qwen3.8:27b
-"FPS history" = "ประวัติ FPS"; // qwen3.8:27b
-"GPU utilization history" = "ประวัติการใช้งาน GPU"; // qwen3.8:27b
+"Memory usage history" = "ประวัติการใช้หน่วยความจำ";
 
 // RAM
 "Memory usage" = "การใช้หน่วยความจำ";
 "Memory pressure" = "ความดันหน่วยความจำ";
-"Total" = "รวม";
 "Used" = "ใช้งาน";
 "App" = "แอพ";
 "Wired" = "Wired"; // translategemma:4b
@@ -426,6 +428,8 @@
 "Public IP" = "IP สาธารณะ";
 "Local IP" = "IP ในเครือข่าย";
 "Interface" = "อินเตอร์เฟส";
+"Up" = "เปิดใช้งาน";
+"Down" = "ปิดใช้งาน";
 "Physical address" = "ที่อยู่ทางกายภาพ";
 "Refresh" = "รีเฟรช";
 "Network interface" = "อินเตอร์เฟสเครือข่าย";
@@ -437,11 +441,14 @@
 "Reset data usage" = "รีเซ็ตการใช้งานข้อมูล";
 "VPN mode" = "โหมด VPN";
 "Standard" = "มาตรฐาน";
+"Wi-Fi standard" = "มาตรฐาน Wi-Fi";
 "Security" = "ความปลอดภัย";
 "Channel" = "ช่อง";
 "Autodetection" = "ตรวจหาอัตโนมัติ";
 "Widget activation threshold" = "ขีดจำกัดของการเปิดใช้งานวิดเจ็ต";
 "Internet connection" = "การเชื่อมต่ออินเทอร์เน็ต";
+"Online" = "ออนไลน์";
+"Offline" = "ออฟไลน์";
 "Connectivity host" = "โฮสต์ที่เชื่อมต่อ";
 "Leave empty to disable the check" = "เว้นว่างไว้เพื่อปิดการตรวจสอบ";
 "Connectivity history" = "ประวัติการเชื่อมต่อ"; // translategemma:4b
@@ -451,6 +458,7 @@
 "Every 24 hours" = "ทุกๆ 24 ชั่วโมง"; // gemma4:31b
 "Last reset" = "รีเซ็ตครั้งล่าสุด %0 ที่แล้ว"; // gemma4:31b
 "Latency" = "ความหน่วง"; // translategemma:4b
+"Jitter" = "ความแปรปรวนของเวลาแฝง";
 "Address" = "ที่อยู่"; // translategemma:4b
 "WiFi network" = "เครือข่าย WiFi"; // gemma4:31b
 "Local IP changed" = "Local IP เปลี่ยนแปลงแล้ว"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "เสียงรบกวน"; // qwen3.8:27b
 "Signal" = "สัญญาณ"; // qwen3.8:27b
 "Speed" = "ความเร็ว"; // qwen3.8:27b
+"Link speed" = "ความเร็วลิงก์";
 "Network interface changed" = "อินเทอร์เฟซเครือข่ายเปลี่ยนแล้ว"; // qwen3.8:27b
 "WiFi network changed" = "เครือข่าย WiFi เปลี่ยนแล้ว"; // qwen3.8:27b
 "This will be visible in the text widget" = "สิ่งนี้จะมองเห็นได้ในวิดเจ็ตข้อความ"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "เกณฑ์ Bluetooth"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "นาฬิกา";
 "Time zone" = "เขตเวลา"; // translategemma:4b
 "Local" = "ท้องถิ่น"; // gemma4:31b
 "Calendar" = "ปฏิทิน"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "ตัวระบุ"; // qwen3.8:27b
 "Plan" = "แผน"; // qwen3.8:27b
 "Monitoring" = "การตรวจสอบ"; // qwen3.8:27b
+"Modules" = "โมดูล";
 "Control" = "ควบคุม"; // qwen3.8:27b
 "Update" = "อัปเดต"; // qwen3.8:27b
 "Sign in" = "เข้าสู่ระบบ"; // qwen3.8:27b

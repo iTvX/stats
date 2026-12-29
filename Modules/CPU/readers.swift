@@ -31,7 +31,7 @@ internal class LoadReader: Reader<CPU_Load> {
         self.hasHyperthreadingCores = sysctlByName("hw.physicalcpu") != sysctlByName("hw.logicalcpu")
         [CTL_HW, HW_NCPU].withUnsafeBufferPointer { mib in
             var sizeOfNumCPUs: size_t = MemoryLayout<uint>.size
-            let status = sysctl(processor_info_array_t(mutating: mib.baseAddress), 2, &numCPUs, &sizeOfNumCPUs, nil, 0)
+            let status = sysctl(processor_info_array_t(mutating: mib.baseAddress), 2, &self.numCPUs, &sizeOfNumCPUs, nil, 0)
             if status != 0 {
                 self.numCPUs = 1
             }
@@ -56,7 +56,7 @@ internal class LoadReader: Reader<CPU_Load> {
                         &- UInt32(bitPattern: prevCpuInfo[Int(CPU_STATE_MAX * i + CPU_STATE_NICE)])
                     let idle = UInt32(bitPattern: self.cpuInfo[Int(CPU_STATE_MAX * i + CPU_STATE_IDLE)])
                         &- UInt32(bitPattern: prevCpuInfo[Int(CPU_STATE_MAX * i + CPU_STATE_IDLE)])
-                    
+                        
                     let inUse = UInt64(user) + UInt64(system) + UInt64(nice)
                     let total = inUse + UInt64(idle)
                     if total != 0 {
@@ -95,7 +95,7 @@ internal class LoadReader: Reader<CPU_Load> {
             error("host_processor_info(): \(String(cString: mach_error_string(result), encoding: String.Encoding.ascii) ?? "unknown error")", log: self.log)
         }
         
-        let cpuInfo = hostCPULoadInfo()
+        let cpuInfo = self.hostCPULoadInfo()
         if cpuInfo == nil {
             self.CPUUsageLock.unlock()
             self.callback(nil)
@@ -179,7 +179,7 @@ internal class LoadReader: Reader<CPU_Load> {
     }
 }
 
-public class ProcessReader: CommandReader<[TopProcess]> {
+public class ProcessReader: Reader<[TopProcess]> {
     private let title: String = "CPU"
     
     private var numberOfProcesses: Int {
@@ -193,12 +193,12 @@ public class ProcessReader: CommandReader<[TopProcess]> {
     }
     
     public override func read() {
-        let count = self.numberOfProcesses
-        guard count > 0 else { return }
-        guard let sample = self.runCommand("/bin/ps", arguments: ["-Aceo pid,pcpu,comm", "-r"]) else { return }
-        // ps truncates comm to 16 bytes, which can split a multibyte character.
-        let output = String(decoding: sample.stdout, as: UTF8.self)
-        guard !output.isEmpty else { return }
+        if self.numberOfProcesses == 0 {
+            return
+        }
+        
+        guard let output = processList(path: "/bin/ps", arguments: ["-Aceo pid,pcpu,comm", "-r"], timeout: 10) else { return }
+        
         var index = 0
         var processes: [TopProcess] = []
         output.enumerateLines { (line, stop) in
@@ -221,11 +221,10 @@ public class ProcessReader: CommandReader<[TopProcess]> {
                 processes.append(TopProcess(pid: pid, name: name, usage: usage))
             }
             
-            if index == count { stop = true }
+            if index == self.numberOfProcesses { stop = true }
             index += 1
         }
         
-        guard self.commandRunner.accepts(sample) else { return }
         self.callback(processes)
     }
 }
@@ -280,6 +279,9 @@ public class TemperatureReader: Reader<Double> {
         }
         
         self.callback(temperature)
+        if temperature == nil {
+            self.callbackHandler(nil)
+        }
     }
 }
 
@@ -518,12 +520,29 @@ public class FrequencyReader: Reader<CPU_Frequency> {
     }
 }
 
-public class LimitReader: CommandReader<CPU_Limit> {
+public class LimitReader: Reader<CPU_Limit> {
     private var limits: CPU_Limit = CPU_Limit()
     
     public override func read() {
-        guard let sample = self.runCommand("/usr/bin/pmset", arguments: ["-g", "therm"]),
-              let str = String(data: sample.stdout, encoding: .utf8) else { return }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        task.arguments = ["-g", "therm"]
+        
+        let outputPipe = Pipe()
+        defer {
+            outputPipe.fileHandleForReading.closeFile()
+        }
+        task.standardOutput = outputPipe
+        
+        do {
+            try task.run()
+        } catch let err {
+            error("error read pmset: \(err.localizedDescription)", log: self.log)
+            return
+        }
+        
+        let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
+        guard let str = String(data: outputData, encoding: .utf8) else { return }
         var lines = str.split(separator: "\n")
         guard lines.count > 3 else { return }
         lines.removeFirst(3)
@@ -541,7 +560,6 @@ public class LimitReader: CommandReader<CPU_Limit> {
             }
         }
         
-        guard self.commandRunner.accepts(sample) else { return }
         self.callback(self.limits)
     }
 }

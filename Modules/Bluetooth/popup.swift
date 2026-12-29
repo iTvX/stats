@@ -13,14 +13,26 @@ import Cocoa
 import Kit
 
 internal class Popup: PopupWrapper {
-    private lazy var emptyView: EmptyView = EmptyView(height: 30, isHidden: false, msg: localizedString("No Bluetooth devices are available"))
+    private var emptyView: EmptyView? = nil
+    private let cache = PopupCache<[BLEDevice]>()
     
     public init() {
         super.init(ModuleType.bluetooth, frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 30))
         
         self.orientation = .vertical
         self.spacing = Constants.Popup.margins
-        self.deferContent {}
+    }
+    
+    public override func loadContent() {
+        self.emptyView = EmptyView(height: 30, isHidden: false, msg: localizedString("No Bluetooth devices are available"))
+    }
+    
+    public override func unloadContent() {
+        self.emptyView = nil
+    }
+    
+    public override func appear() {
+        self.replay(self.cache, render: self.render)
     }
     
     required init?(coder: NSCoder) {
@@ -28,42 +40,42 @@ internal class Popup: PopupWrapper {
     }
     
     internal func batteryCallback(_ list: [BLEDevice]) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if self.deferUpdate(key: "batteryCallback", priority: 0, action: { [weak self] in self?.batteryCallback(list) }) { return }
-            defer {
-                if list.isEmpty && self.emptyView.superview == nil {
-                    self.addArrangedSubview(self.emptyView)
-                } else if !list.isEmpty && self.emptyView.superview != nil {
-                    self.emptyView.removeFromSuperview()
-                }
+        self.apply(list, to: self.cache, render: self.render)
+    }
+    
+    private func render(_ list: [BLEDevice]) {
+        guard let emptyView = self.emptyView else { return }
+        defer {
+            if list.isEmpty && emptyView.superview == nil {
+                self.addArrangedSubview(emptyView)
+            } else if !list.isEmpty && emptyView.superview != nil {
+                emptyView.removeFromSuperview()
+            }
             
-                let h = self.arrangedSubviews.map({ $0.bounds.height + self.spacing }).reduce(0, +) - self.spacing
-                if h > 0 && self.frame.size.height != h {
-                    self.setFrameSize(NSSize(width: self.frame.width, height: h))
-                    self.sizeCallback?(self.frame.size)
-                }
+            let h = self.arrangedSubviews.map({ $0.bounds.height + self.spacing }).reduce(0, +) - self.spacing
+            if h > 0 && self.frame.size.height != h {
+                self.setFrameSize(NSSize(width: self.frame.width, height: h))
+                self.sizeCallback?(self.frame.size)
             }
+        }
         
-            let views = self.subviews.filter{ $0 is BLEView }.map{ $0 as! BLEView }
-            views.filter{ v in !list.contains(where: { $0.address == v.address }) }.forEach { (v: BLEView) in
-                v.removeFromSuperview()
-            }
+        let views = self.subviews.filter{ $0 is BLEView }.map{ $0 as! BLEView }
+        views.filter{ v in !list.contains(where: { $0.address == v.address }) }.forEach { (v: BLEView) in
+            v.removeFromSuperview()
+        }
         
-            list.reversed().forEach { (ble: BLEDevice) in
-                if let view = self.subviews.filter({ $0 is BLEView }).map({ $0 as! BLEView }).first(where: { $0.address == ble.address }) {
-                    view.update(ble.batteryLevel)
-                } else {
-                    self.addArrangedSubview(BLEView(
-                        width: self.frame.width,
-                        address: ble.address,
-                        name: ble.name,
-                        batteryLevel: ble.batteryLevel
-                    ))
-                }
+        list.reversed().forEach { (ble: BLEDevice) in
+            if let view = self.subviews.filter({ $0 is BLEView }).map({ $0 as! BLEView }).first(where: { $0.address == ble.address }) {
+                view.update(ble.batteryLevel)
+            } else {
+                self.addArrangedSubview(BLEView(
+                    width: self.frame.width,
+                    address: ble.address,
+                    name: ble.name,
+                    batteryLevel: ble.batteryLevel
+                ))
             }
-
-        })
+        }
     }
 }
 
@@ -106,7 +118,7 @@ internal class BLEView: NSStackView {
     }
     
     override func updateLayer() {
-        self.layer?.backgroundColor = (isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 245/255, green: 245/255, blue: 245/255, alpha: 1)).cgColor
+        self.layer?.backgroundColor = (self.isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 245/255, green: 245/255, blue: 245/255, alpha: 1)).cgColor
     }
     
     public func update(_ batteryLevel: [KeyValue_t]) {

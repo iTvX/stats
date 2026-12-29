@@ -13,11 +13,18 @@ import Cocoa
 import Kit
 
 internal class Preview: PreviewWrapper {
-    private var main: disk_s? = SystemKit.shared.device.info.disk?.first
+    private var latestProcesses: [Disk_process]?
+    private var latestCapacity: Disks?
+    private var latestSMART: Disks?
+    private var latestActivity: drive?
+    private let chartHistory = NetworkChartData(capacity: 600)
+    
+    private var main: disk_s? = nil
     
     private var circle: PieChartView? = nil
     private var bar: BarChartView? = nil
     private var chart: NetworkChartView? = nil
+    private var historyControl: PreviewHistoryControl? = nil
     
     private var usedField: NSTextField? = nil
     private var freeField: NSTextField? = nil
@@ -26,16 +33,11 @@ internal class Preview: PreviewWrapper {
     private var writeState: NSView? = nil
     
     private var allDisks: PreferencesSection? = nil
-    private lazy var disks: NSGridView = {
-        let grid = NSGridView(frame: .zero)
-        grid.rowSpacing = Constants.Settings.margin
-        grid.rowAlignment = .none
-        grid.yPlacement = .center
-        return grid
-    }()
+    private var disks: NSGridView? = nil
     private var diskRows: [String: DiskRow] = [:]
     
     private var initialized: Bool = false
+    private var initializedSMART: Bool = false
     private var initializedProcesses: Bool = false
     
     private var processes: ProcessesView? = nil
@@ -70,7 +72,7 @@ internal class Preview: PreviewWrapper {
     private var bsdNameValueField: ValueField?
     private var encryptedValueField: ValueField?
     private var writableValueField: ValueField?
-
+    
     private var smartTotalReadValueField: ValueField?
     private var smartTotalWrittenValueField: ValueField?
     private var temperatureValueField: ValueField?
@@ -86,32 +88,89 @@ internal class Preview: PreviewWrapper {
         self.finder = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Finder")
         
         super.init(type: module)
-        
-        self.deferContent { [weak self] in self?.buildContent(module) }
     }
-
-    private func buildContent(_ module: ModuleType) {
+    
+    public override func loadContent() {
         self.loadColors()
         
         self.addArrangedSubview(PreferencesSection([self.usageView()]))
         
-        let allDisks = PreferencesSection(title: localizedString("All disks"), subtitle: "", [self.disks])
+        let disks = NSGridView(frame: .zero)
+        disks.rowSpacing = Constants.Settings.margin
+        disks.rowAlignment = .none
+        disks.yPlacement = .center
+        self.disks = disks
+        let allDisks = PreferencesSection(title: localizedString("All disks"), subtitle: "", [disks])
         allDisks.isHidden = true
         self.addArrangedSubview(allDisks)
         self.allDisks = allDisks
         
-        self.addArrangedSubview(PreferencesSection(title: localizedString("Read / Write history"), [self.historyView()]))
+        self.historyControl = PreviewHistoryControl(self.module, reader: ActivityReader.self) { [weak self] history in
+            guard let self else { return }
+            let id = self.latestActivity?.uuid ?? self.main?.id ?? ""
+            self.chart?.setHistory(history, upload: "\(id).write", download: "\(id).read")
+        }
+        self.addArrangedSubview(PreferencesSection(title: localizedString("Read / Write history"), accessory: self.historyControl, [self.historyView()]))
         
         let splitView = NSStackView()
         splitView.orientation = .horizontal
         splitView.distribution = .fillEqually
         splitView.alignment = .top
-        splitView.addArrangedSubview(PreferencesSection(title: localizedString("Details"), [self.detailsView()]))
-        splitView.addArrangedSubview(PreferencesSection(title: "SMART", [self.smartView()]))
+        let details = self.detailsView()
+        let smart = self.smartView()
+        splitView.addArrangedSubview(PreferencesSection(title: localizedString("Details"), [details]))
+        splitView.addArrangedSubview(PreferencesSection(title: "SMART", [smart]))
+        details.heightAnchor.constraint(equalTo: smart.heightAnchor).isActive = true
         
         self.addArrangedSubview(splitView)
         
         self.addArrangedSubview(self.topProcesses())
+        
+        if let value = self.latestCapacity { self.renderCapacity(value) }
+        if let value = self.latestSMART { self.renderSMART(value) }
+        if let value = self.latestActivity { self.renderActivity(value) }
+        if let list = self.latestProcesses { self.renderProcesses(list) }
+    }
+    
+    public override func unloadContent() {
+        self.processes?.setLock(false)
+        self.arrangedSubviews.forEach { self.removeArrangedSubview($0) }
+        self.subviews.forEach { $0.removeFromSuperview() }
+        self.circle = nil
+        self.bar = nil
+        self.chart = nil
+        self.historyControl = nil
+        self.usedField = nil
+        self.freeField = nil
+        self.readState = nil
+        self.writeState = nil
+        self.allDisks = nil
+        self.processes = nil
+        self.processesSection = nil
+        self.readSpeedValueField = nil
+        self.writeSpeedValueField = nil
+        self.totalReadValueField = nil
+        self.totalWrittenValueField = nil
+        self.modelValueField = nil
+        self.connectionTypeValueField = nil
+        self.bsdNameValueField = nil
+        self.encryptedValueField = nil
+        self.writableValueField = nil
+        self.smartTotalReadValueField = nil
+        self.smartTotalWrittenValueField = nil
+        self.temperatureValueField = nil
+        self.healthValueField = nil
+        self.powerCyclesValueField = nil
+        self.powerOnHoursValueField = nil
+        self.criticalWarningValueField = nil
+        self.availableSpareValueField = nil
+        self.unsafeShutdownsValueField = nil
+        self.mediaErrorsValueField = nil
+        self.initialized = false
+        self.initializedSMART = false
+        self.initializedProcesses = false
+        self.disks = nil
+        self.diskRows.removeAll()
     }
     
     required init?(coder: NSCoder) {
@@ -129,7 +188,7 @@ internal class Preview: PreviewWrapper {
         view.distribution = .fill
         view.orientation = .horizontal
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.heightAnchor.constraint(equalToConstant: 90).isActive = true
+        view.heightAnchor.constraint(equalToConstant: 100).isActive = true
         view.edgeInsets = NSEdgeInsets(
             top: Constants.Settings.margin,
             left: Constants.Settings.margin,
@@ -180,8 +239,7 @@ internal class Preview: PreviewWrapper {
                 nameField.title = nameValue
                 nameField.cell?.truncatesLastVisibleLine = true
                 
-                let fileSystemField = LabelField("\(fileSystemValue) · \(sizeValue)")
-                fileSystemField.textColor = .tertiaryLabelColor
+                let fileSystemField = LabelField("\(fileSystemValue) · \(sizeValue)", size: 11)
                 
                 let activity: NSStackView = NSStackView()
                 activity.distribution = .fill
@@ -215,7 +273,7 @@ internal class Preview: PreviewWrapper {
                 return view
             }()
             
-            let bar = BarChartView(size: 11, horizontal: true)
+            let bar = BarChartView(size: 9, horizontal: true)
             self.bar = bar
             
             let levels = NSStackView()
@@ -246,7 +304,7 @@ internal class Preview: PreviewWrapper {
         view.spacing = Constants.Settings.margin*2
         view.heightAnchor.constraint(equalToConstant: 140).isActive = true
         
-        let chart = NetworkChartView(frame: .zero, num: 600, inHistory: self.history("read", num: 600), outHistory: self.history("write", num: 600))
+        let chart = NetworkChartView(frame: .zero, num: 600, history: self.chartHistory)
         self.chart = chart
         chart.setColors(in: self.readColor, out: self.writeColor)
         chart.setReverseOrder(self.reverseOrderState)
@@ -259,7 +317,7 @@ internal class Preview: PreviewWrapper {
     private func detailsView() -> NSView {
         let view = NSStackView()
         view.orientation = .vertical
-        view.distribution = .fillEqually
+        view.distribution = .gravityAreas
         view.spacing = 2
         
         self.readSpeedValueField = previewRow(view, color: self.readColor, title: "\(localizedString("Read")):", value: "0 KB/s")
@@ -278,7 +336,7 @@ internal class Preview: PreviewWrapper {
     private func smartView() -> NSView {
         let view = NSStackView()
         view.orientation = .vertical
-        view.distribution = .fillEqually
+        view.distribution = .gravityAreas
         view.spacing = 2
         
         self.smartTotalReadValueField = previewRow(view, title: "\(localizedString("Total read")):", value: "0 KB")
@@ -311,7 +369,6 @@ internal class Preview: PreviewWrapper {
     }
     
     public func numberOfProcessesUpdated() {
-        guard self.isContentPrepared else { return }
         self.processes?.setLock(false)
         self.processes?.setNumberOfProcesses(self.numberOfProcesses)
         self.processesSection?.isHidden = self.numberOfProcesses == 0
@@ -319,218 +376,227 @@ internal class Preview: PreviewWrapper {
     }
     
     public func processCallback(_ list: [Disk_process]?) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            guard list != nil else { return }
-            if self.deferUpdate(key: "processCallback", priority: 0, action: { [weak self] in self?.processCallback(list) }) { return }
-            guard let list else { return }
-
-            guard self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initializedProcesses, let view = self.processes else { return }
+        guard let list else { return }
         
-            for i in 0..<view.count {
-                if list.indices.contains(i) {
-                    let process = list[i]
-                    let read = Units(bytes: Int64(process.read)).getReadableSpeed(base: process.base, unit: process.speedUnit)
-                    let write = Units(bytes: Int64(process.write)).getReadableSpeed(base: process.base, unit: process.speedUnit)
-                    view.set(i, process, [read, write])
-                } else {
-                    view.set(i, nil, [])
-                }
-            }
-            self.initializedProcesses = true
-
+        DispatchQueue.main.async(execute: {
+            self.latestProcesses = list
+            guard self.contentLoaded else { return }
+            self.renderProcesses(list)
         })
+    }
+    
+    private func renderProcesses(_ list: [Disk_process]) {
+        guard (self.window?.isVisible ?? false) || !self.initializedProcesses, let view = self.processes else { return }
+        
+        for i in 0..<view.count {
+            if list.indices.contains(i) {
+                let process = list[i]
+                let read = Units(bytes: Int64(process.read)).getReadableSpeed(base: process.base, unit: process.speedUnit)
+                let write = Units(bytes: Int64(process.write)).getReadableSpeed(base: process.base, unit: process.speedUnit)
+                view.set(i, process, [read, write])
+            } else {
+                view.set(i, nil, [])
+            }
+        }
+        self.initializedProcesses = true
     }
     
     internal func capacityCallback(_ value: Disks) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if self.deferUpdate(key: "capacityCallback", priority: 0, action: { [weak self] in self?.capacityCallback(value) }) { return }
-            if self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initialized {
-                if let main = self.main, let update = value.first(where: { $0.uuid == main.id }) {
-                    let free = update.free
-                    let used = update.size - free
-                    self.usedField?.stringValue = DiskSize(used).getReadableMemory()
-                    self.freeField?.stringValue = DiskSize(free).getReadableMemory()
-
-                    self.circle?.setValue(update.percentage)
-                    self.bar?.setValue(ColorValue(update.percentage, color: update.percentage.usageColor()))
-
-                    self.uri = update.path
-
-                    self.modelValueField?.stringValue = update.model.isEmpty ? localizedString("Unknown") : update.model
-                    self.connectionTypeValueField?.stringValue = update.connectionType.isEmpty ? localizedString("Unknown") : update.connectionType
-                    self.bsdNameValueField?.stringValue = update.BSDName.isEmpty ? localizedString("Unknown") : update.BSDName
-                    self.encryptedValueField?.stringValue = localizedString(update.encrypted ? "Yes" : "No")
-                    self.writableValueField?.stringValue = localizedString(update.writable ? "Yes" : "No")
-                }
-
-                let drives = value.filter(where: { $0.uuid != self.main?.id })
-
-                if drives.isEmpty {
-                    self.allDisks?.isHidden = true
-                } else if !drives.isEmpty {
-                    self.allDisks?.isHidden = false
-                }
-
-                let mounted = value.count
-                let external = value.filter(where: { $0.removable }).count
-                self.allDisks?.setSubtitle("\(mounted) \(localizedString("mounted")) · \(external) \(localizedString("removable"))")
-
-                let driveUUIDs = Set(drives.map { $0.uuid })
-                for uuid in Array(self.diskRows.keys) where !driveUUIDs.contains(uuid) {
-                    if let row = self.diskRows[uuid] {
-                        row.cells.forEach { $0.removeFromSuperview() }
-                        if let gridRow = row.gridRow {
-                            let index = self.disks.index(of: gridRow)
-                            if index != NSNotFound {
-                                self.disks.removeRow(at: index)
-                            }
-                        }
-                        if let sepRow = row.separatorRow {
-                            let index = self.disks.index(of: sepRow)
-                            if index != NSNotFound {
-                                self.disks.removeRow(at: index)
-                            }
-                        }
-                        self.diskRows.removeValue(forKey: uuid)
-                    }
-                }
-                let firstRow = self.diskRows.values
-                    .compactMap { row -> (row: DiskRow, index: Int)? in
-                        guard let gr = row.gridRow else { return nil }
-                        let idx = self.disks.index(of: gr)
-                        return idx == NSNotFound ? nil : (row, idx)
-                    }
-                    .min(by: { $0.index < $1.index })?.row
-                if let firstRow = firstRow, let sepRow = firstRow.separatorRow {
-                    let index = self.disks.index(of: sepRow)
-                    if index != NSNotFound {
-                        self.disks.removeRow(at: index)
-                    }
-                    firstRow.separatorRow = nil
-                }
-
-                drives.forEach { drive in
-                    if let row = self.diskRows[drive.uuid] {
-                        row.update(drive)
-                    } else {
-                        let row = DiskRow(drive)
-                        let isFirst = self.disks.numberOfRows == 0
-                        if !self.diskRows.isEmpty {
-                            let sep = NSView()
-                            sep.wantsLayer = true
-                            sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.05).cgColor
-                            sep.heightAnchor.constraint(equalToConstant: 1).isActive = true
-                            let sepCells = (0..<max(1, self.disks.numberOfColumns)).map { _ -> NSView in NSView() }
-                            var cells: [NSView] = sepCells
-                            cells[0] = sep
-                            let sepRow = self.disks.addRow(with: cells)
-                            if self.disks.numberOfColumns > 1 {
-                                sepRow.mergeCells(in: NSRange(location: 0, length: self.disks.numberOfColumns))
-                            }
-                            row.separatorRow = sepRow
-                        }
-                        row.gridRow = self.disks.addRow(with: row.cells)
-                        if isFirst {
-                            self.disks.column(at: 0).xPlacement = .leading
-                            self.disks.column(at: 1).xPlacement = .center
-                            self.disks.column(at: 2).xPlacement = .trailing
-                        }
-                        self.diskRows[drive.uuid] = row
-                    }
-                }
-
-                self.initialized = true
-            }
-
+        DispatchQueue.main.async(execute: {
+            self.latestCapacity = value
+            guard self.contentLoaded else { return }
+            self.renderCapacity(value)
         })
+    }
+    
+    private func renderCapacity(_ value: Disks) {
+        guard let disks = self.disks else { return }
+        if (self.window?.isVisible ?? false) || !self.initialized {
+            let main = value.first(where: { $0.uuid == self.main?.id }) ?? value.first(where: { $0.root })
+            if let update = main {
+                let free = update.free
+                let used = update.size - free
+                self.usedField?.stringValue = DiskSize(used).getReadableMemory()
+                self.freeField?.stringValue = DiskSize(free).getReadableMemory()
+                
+                self.circle?.setValue(update.percentage)
+                self.bar?.setValue(ColorValue(update.percentage, color: update.percentage.usageColor()))
+                
+                self.uri = update.path
+                
+                self.modelValueField?.stringValue = update.model.isEmpty ? localizedString("Unknown") : update.model
+                self.connectionTypeValueField?.stringValue = update.connectionType.isEmpty ? localizedString("Unknown") : update.connectionType
+                self.bsdNameValueField?.stringValue = update.BSDName.isEmpty ? localizedString("Unknown") : update.BSDName
+                self.encryptedValueField?.stringValue = localizedString(update.encrypted ? "Yes" : "No")
+                self.writableValueField?.stringValue = localizedString(update.writable ? "Yes" : "No")
+            }
+            
+            let drives = value.filter(where: { $0.uuid != main?.uuid })
+            
+            if drives.isEmpty {
+                self.allDisks?.isHidden = true
+            } else if !drives.isEmpty {
+                self.allDisks?.isHidden = false
+            }
+            
+            let mounted = value.count
+            let external = value.filter(where: { $0.removable }).count
+            self.allDisks?.setSubtitle("\(mounted) \(localizedString("mounted")) · \(external) \(localizedString("removable"))")
+            
+            let driveUUIDs = Set(drives.map { $0.uuid })
+            for uuid in Array(self.diskRows.keys) where !driveUUIDs.contains(uuid) {
+                if let row = self.diskRows[uuid] {
+                    row.cells.forEach { $0.removeFromSuperview() }
+                    if let gridRow = row.gridRow {
+                        let index = disks.index(of: gridRow)
+                        if index != NSNotFound {
+                            disks.removeRow(at: index)
+                        }
+                    }
+                    if let sepRow = row.separatorRow {
+                        let index = disks.index(of: sepRow)
+                        if index != NSNotFound {
+                            disks.removeRow(at: index)
+                        }
+                    }
+                    self.diskRows.removeValue(forKey: uuid)
+                }
+            }
+            let firstRow = self.diskRows.values
+                .compactMap { row -> (row: DiskRow, index: Int)? in
+                    guard let gr = row.gridRow else { return nil }
+                    let idx = disks.index(of: gr)
+                    return idx == NSNotFound ? nil : (row, idx)
+                }
+                .min(by: { $0.index < $1.index })?.row
+            if let firstRow = firstRow, let sepRow = firstRow.separatorRow {
+                let index = disks.index(of: sepRow)
+                if index != NSNotFound {
+                    disks.removeRow(at: index)
+                }
+                firstRow.separatorRow = nil
+            }
+            
+            drives.forEach { drive in
+                if let row = self.diskRows[drive.uuid] {
+                    row.update(drive)
+                } else {
+                    let row = DiskRow(drive)
+                    let isFirst = disks.numberOfRows == 0
+                    if !self.diskRows.isEmpty {
+                        let sep = NSView()
+                        sep.wantsLayer = true
+                        sep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.05).cgColor
+                        sep.heightAnchor.constraint(equalToConstant: 1).isActive = true
+                        let sepCells = (0..<max(1, disks.numberOfColumns)).map { _ -> NSView in NSView() }
+                        var cells: [NSView] = sepCells
+                        cells[0] = sep
+                        let sepRow = disks.addRow(with: cells)
+                        if disks.numberOfColumns > 1 {
+                            sepRow.mergeCells(in: NSRange(location: 0, length: disks.numberOfColumns))
+                        }
+                        row.separatorRow = sepRow
+                    }
+                    row.gridRow = disks.addRow(with: row.cells)
+                    if isFirst {
+                        disks.column(at: 0).xPlacement = .leading
+                        disks.column(at: 1).xPlacement = .center
+                        disks.column(at: 2).xPlacement = .trailing
+                    }
+                    self.diskRows[drive.uuid] = row
+                }
+            }
+            
+            self.initialized = true
+        }
     }
     
     internal func smartCallback(_ value: Disks) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if self.deferUpdate(key: "smartCallback", priority: 1, action: { [weak self] in self?.smartCallback(value) }) { return }
-            guard self.isReplayingUpdates || (self.window?.isVisible ?? false) || !self.initialized else { return }
-            guard let main = self.main, let smart = value.first(where: { $0.uuid == main.id })?.smart else { return }
-
-            self.smartTotalReadValueField?.toolTip = "\(smart.totalRead / (512 * 1000))"
-            self.smartTotalWrittenValueField?.toolTip = "\(smart.totalWritten / (512 * 1000))"
-            self.smartTotalReadValueField?.stringValue = Units(bytes: smart.totalRead).getReadableMemory()
-            self.smartTotalWrittenValueField?.stringValue = Units(bytes: smart.totalWritten).getReadableMemory()
-
-            self.temperatureValueField?.stringValue = "\(temperature(Double(smart.temperature)))"
-            self.healthValueField?.stringValue = "\(smart.life)%"
-
-            self.powerCyclesValueField?.stringValue = "\(smart.powerCycles)"
-            self.powerOnHoursValueField?.stringValue = "\(smart.powerOnHours)"
-
-            if let warning = smart.criticalWarning {
-                let list = smartCriticalWarnings(warning)
-                self.criticalWarningValueField?.stringValue = list.isEmpty ? localizedString("None") : list.joined(separator: ", ")
-                self.criticalWarningValueField?.textColor = list.isEmpty ? .textColor : .systemRed
-            } else {
-                self.criticalWarningValueField?.stringValue = localizedString("Unavailable")
-                self.criticalWarningValueField?.textColor = .textColor
-            }
-
-            if let spare = smart.availableSpare {
-                self.availableSpareValueField?.stringValue = "\(spare)%"
-                if let threshold = smart.spareThreshold {
-                    self.availableSpareValueField?.textColor = spare < threshold ? .systemRed : .textColor
-                    self.availableSpareValueField?.toolTip = "\(localizedString("Threshold")): \(threshold)%"
-                }
-            } else {
-                self.availableSpareValueField?.stringValue = localizedString("Unavailable")
-            }
-
-            self.unsafeShutdownsValueField?.stringValue = smart.unsafeShutdowns.map { "\($0)" } ?? localizedString("Unavailable")
-
-            if let mediaErrors = smart.mediaErrors {
-                self.mediaErrorsValueField?.stringValue = "\(mediaErrors)"
-                self.mediaErrorsValueField?.textColor = mediaErrors > 0 ? .systemRed : .textColor
-            } else {
-                self.mediaErrorsValueField?.stringValue = localizedString("Unavailable")
-                self.mediaErrorsValueField?.textColor = .textColor
-            }
-
+        DispatchQueue.main.async(execute: {
+            self.latestSMART = value
+            guard self.contentLoaded else { return }
+            self.renderSMART(value)
         })
     }
     
-    internal func activityCallback(_ value: Disks, recordHistory: Bool = true) {
-        performOnMain(execute: { [weak self] in
-            guard let self else { return }
-            if recordHistory {
-                if let main = self.main, let disk = value.first(where: { $0.uuid == main.id }) {
-                    self.history("read", num: 600).append(DoubleValue(Double(disk.activity.read)))
-                    self.history("write", num: 600).append(DoubleValue(Double(disk.activity.write)))
-                }
+    private func renderSMART(_ value: Disks) {
+        guard (self.window?.isVisible ?? false) || !self.initializedSMART else { return }
+        guard let update = value.first(where: { $0.uuid == self.main?.id }) ?? value.first(where: { $0.root }), let smart = update.smart else { return }
+        
+        self.smartTotalReadValueField?.toolTip = "\(smart.totalRead / (512 * 1000))"
+        self.smartTotalWrittenValueField?.toolTip = "\(smart.totalWritten / (512 * 1000))"
+        self.smartTotalReadValueField?.stringValue = Units(bytes: smart.totalRead).getReadableMemory()
+        self.smartTotalWrittenValueField?.stringValue = Units(bytes: smart.totalWritten).getReadableMemory()
+        
+        self.temperatureValueField?.stringValue = "\(temperature(Double(smart.temperature)))"
+        self.healthValueField?.stringValue = "\(smart.life)%"
+        
+        self.powerCyclesValueField?.stringValue = "\(smart.powerCycles)"
+        self.powerOnHoursValueField?.stringValue = "\(smart.powerOnHours)"
+        
+        if let warning = smart.criticalWarning {
+            let list = smartCriticalWarnings(warning)
+            self.criticalWarningValueField?.stringValue = list.isEmpty ? localizedString("None") : list.joined(separator: ", ")
+            self.criticalWarningValueField?.textColor = list.isEmpty ? .textColor : .systemRed
+        } else {
+            self.criticalWarningValueField?.stringValue = localizedString("Unavailable")
+            self.criticalWarningValueField?.textColor = .textColor
+        }
+        
+        if let spare = smart.availableSpare {
+            self.availableSpareValueField?.stringValue = "\(spare)%"
+            if let threshold = smart.spareThreshold {
+                self.availableSpareValueField?.textColor = spare < threshold ? .systemRed : .textColor
+                self.availableSpareValueField?.toolTip = "\(localizedString("Threshold")): \(threshold)%"
             }
-            if self.deferUpdate(key: "activityCallback", priority: 2, action: { [weak self] in self?.activityCallback(value, recordHistory: false) }) { return }
-            guard let main = self.main, let update = value.first(where: { $0.uuid == main.id }) else {
-                return
-            }
-            let read = update.activity.read
-            let write = update.activity.write
+        } else {
+            self.availableSpareValueField?.stringValue = localizedString("Unavailable")
+        }
         
-            self.chart?.refresh()
+        self.unsafeShutdownsValueField?.stringValue = smart.unsafeShutdowns.map { "\($0)" } ?? localizedString("Unavailable")
         
-            self.readState?.toolTip = "Read: \(Units(bytes: read).getReadableSpeed(base: self.base, unit: self.speedUnit))"
-            self.readState?.layer?.backgroundColor = read != 0 ? self.readColor.cgColor : NSColor.lightGray.withAlphaComponent(0.75).cgColor
-        
-            self.writeState?.toolTip = "Write: \(Units(bytes: write).getReadableSpeed(base: self.base, unit: self.speedUnit))"
-            self.writeState?.layer?.backgroundColor = write != 0 ? self.writeColor.cgColor : NSColor.lightGray.withAlphaComponent(0.75).cgColor
-        
-            self.readSpeedValueField?.stringValue = Units(bytes: read).getReadableSpeed(base: self.base, unit: self.speedUnit)
-            self.writeSpeedValueField?.stringValue = Units(bytes: write).getReadableSpeed(base: self.base, unit: self.speedUnit)
-        
-            let stats = update.activity
-            self.totalReadValueField?.stringValue = Units(bytes: stats.readBytes).getReadableMemory()
-            self.totalReadValueField?.toolTip = "\(stats.readBytes / (512 * 1000))"
-            self.totalWrittenValueField?.stringValue = Units(bytes: stats.writeBytes).getReadableMemory()
-            self.totalWrittenValueField?.toolTip = "\(stats.writeBytes / (512 * 1000))"
-
+        if let mediaErrors = smart.mediaErrors {
+            self.mediaErrorsValueField?.stringValue = "\(mediaErrors)"
+            self.mediaErrorsValueField?.textColor = mediaErrors > 0 ? .systemRed : .textColor
+        } else {
+            self.mediaErrorsValueField?.stringValue = localizedString("Unavailable")
+            self.mediaErrorsValueField?.textColor = .textColor
+        }
+        self.initializedSMART = true
+    }
+    
+    internal func activityCallback(_ value: Disks) {
+        let date = Date()
+        DispatchQueue.main.async(execute: {
+            guard let update = value.first(where: { $0.uuid == self.main?.id }) ?? value.first(where: { $0.root }) else { return }
+            let changed = self.latestActivity?.uuid != update.uuid
+            self.latestActivity = update
+            self.historyControl?.updateHistory(refresh: changed)
+            self.chartHistory.append(upload: Double(update.activity.write), download: Double(update.activity.read), at: date)
+            self.chart?.historyUpdated()
+            guard self.contentLoaded else { return }
+            self.renderActivity(update)
         })
+    }
+    
+    private func renderActivity(_ update: drive) {
+        let read = update.activity.read
+        let write = update.activity.write
+        
+        self.readState?.toolTip = "Read: \(Units(bytes: read).getReadableSpeed(base: self.base, unit: self.speedUnit))"
+        self.readState?.layer?.backgroundColor = read != 0 ? self.readColor.cgColor : NSColor.lightGray.withAlphaComponent(0.75).cgColor
+        
+        self.writeState?.toolTip = "Write: \(Units(bytes: write).getReadableSpeed(base: self.base, unit: self.speedUnit))"
+        self.writeState?.layer?.backgroundColor = write != 0 ? self.writeColor.cgColor : NSColor.lightGray.withAlphaComponent(0.75).cgColor
+        
+        self.readSpeedValueField?.stringValue = Units(bytes: read).getReadableSpeed(base: self.base, unit: self.speedUnit)
+        self.writeSpeedValueField?.stringValue = Units(bytes: write).getReadableSpeed(base: self.base, unit: self.speedUnit)
+        
+        let stats = update.activity
+        self.totalReadValueField?.stringValue = Units(bytes: stats.readBytes).getReadableMemory()
+        self.totalReadValueField?.toolTip = "\(stats.readBytes / (512 * 1000))"
+        self.totalWrittenValueField?.stringValue = Units(bytes: stats.writeBytes).getReadableMemory()
+        self.totalWrittenValueField?.toolTip = "\(stats.writeBytes / (512 * 1000))"
     }
     
     @objc private func openDisk() {
@@ -551,10 +617,10 @@ internal class DiskRow {
     private let capacityView: NSStackView = NSStackView()
     private let fileSystemField: NSTextField
     private let ejectButton: NSButton = NSButton()
-
+    
     private let uri: URL?
     private let finder: URL?
-
+    
     public var cells: [NSView] { [self.nameField, self.capacityView, self.fileSystemField, self.ejectButton] }
     
     init(_ drive: drive) {

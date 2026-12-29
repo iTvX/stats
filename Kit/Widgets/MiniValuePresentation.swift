@@ -11,7 +11,7 @@ import Foundation
 internal struct MiniValuePresentation: Equatable {
     let number: Int?
     let colorZone: Int?
-
+    
     init(value: Double, utilizationColor: Bool, orange: Double, red: Double) {
         let rounded = (value * 100).rounded() / 100
         self.number = Int(exactly: (rounded * 100).rounded(.towardZero))
@@ -25,6 +25,6 @@ internal struct MiniValuePresentation: Equatable {
             self.colorZone = 2
         }
     }
-
+    
     var text: String { self.number.map(String.init) ?? "–" }
 }

@@ -4,7 +4,7 @@ internal struct EnergyCounter: Equatable {
     let id: String
     let name: String
     let joules: Double
-
+    
     static func joules(_ value: Double, unit: String) -> Double? {
         guard value.isFinite, value >= 0 else { return nil }
         switch unit.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
@@ -34,13 +34,13 @@ internal final class EnergySnapshotCache {
     private var generation: UInt64 = 0
     private var lastAttempt: TimeInterval?
     private var cached: EnergySnapshot?
-
+    
     init(maxAge: TimeInterval = 0.1, clock: @escaping () -> TimeInterval, load: @escaping () -> [EnergyCounter]?) {
         self.maxAge = maxAge
         self.clock = clock
         self.load = load
     }
-
+    
     func snapshot() -> EnergySnapshot? {
         self.lock.lock()
         defer { self.lock.unlock() }
@@ -60,13 +60,13 @@ internal final class EnergySnapshotCache {
         self.lastAttempt = sampledAt
         return sample
     }
-
+    
     func invalidate() {
         self.lock.lock()
         defer { self.lock.unlock() }
         self.clear()
     }
-
+    
     private func clear() {
         self.generation &+= 1
         self.cached = nil
@@ -91,18 +91,18 @@ public final class EnergyRateReader {
     private let load: () -> EnergySnapshot?
     private var previous: EnergySnapshot?
     private var lastPower: EnergyPowerSample?
-
+    
     internal init(load: @escaping () -> EnergySnapshot?) {
         self.load = load
     }
-
+    
     public func reset() {
         self.lock.lock()
         defer { self.lock.unlock() }
         self.previous = nil
         self.lastPower = nil
     }
-
+    
     public func read() -> EnergyPowerSample? {
         self.lock.lock()
         defer { self.lock.unlock() }

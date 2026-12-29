@@ -68,7 +68,6 @@
 "Cube" = "Kocka";
 "Logarithmic" = "Logaritmikus";
 "Fixed scale" = "Rögzített"; // gemma4:31b
-"Cores" = "Magok";
 "Core" = "Mag"; // gemma4:31b
 "Settings" = "Beállítások";
 "Name" = "Név";
@@ -103,6 +102,9 @@
 "60 sec" = "60 mp"; // gemma4:31b
 "Eject" = "Kihelyezés"; // qwen3.8:27b
 "Enable" = "Engedélyezés"; // qwen3.8:27b
+"History" = "Előzmények"; // gpt-6
+"Search" = "Keresés"; // gpt-6
+"No results" = "Nincs találat"; // gpt-6
 
 // Setup
 "Stats Setup" = "A Stats beállítása";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Nincsenek elérhető értesítések ebben a modulban";
 "Open Calendar" = "Naptár megnyitása"; // gemma4:31b
 "Toggle the module" = "Kapcsolja a modult"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Az előnézet nem érhető el, amíg a modul ki van kapcsolva.";
 "Open System Stats" = "System Stats megnyitása"; // gemma4:31b
 "Close module settings" = "Modulbeállítások bezárása"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Stats felfüggesztése";
 "Resume the Stats" = "Stats folytatása";
 "Combined modules" = "Egyesített modulok";
-"Show icon instead of widgets" = "Ikon megjelenítése widgetek helyett";
+"App icon" = "Alkalmazásikon";
+"Mini bars" = "Mini oszlopok";
+"Concentric rings" = "Koncentrikus gyűrűk";
+"Arc dial" = "Íves kijelző";
+"Menu bar" = "Menüsor";
+"Alternate details on click" = "Részletek váltása kattintáskor";
+"Hold Option or Shift, or both." = "Tartsa lenyomva az Option vagy a Shift billentyűt, vagy mindkettőt.";
 "Combined details" = "Kombinált részletek"; // gemma4:31b
 "Spacing" = "Helyköz";
 "Choose file" = "Fájl választása"; // gemma4:31b
 "Stress tests" = "Terhelési tesztek"; // gemma4:31b
 "Keep the menubar items position" = "Menüsáv-elemek pozíciójának megtartása"; // qwen3.8:27b
+"Keep notifications after recovery" = "Értesítések megtartása az értékek normalizálódása után";
 
 // Dashboard
 "Serial number" = "Sorozatszám";
@@ -207,6 +217,7 @@
 "Frame" = "Keret";
 "Value" = "Érték megjelenítése";
 "Colorize" = "Színezés";
+"Gradient fill" = "Színátmenetes kitöltés";
 "Colorize value" = "Érték színezése";
 "Additional information" = "További információk megjelenítése";
 "Base" = "Alap";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Modul beállításainak megnyitása";
 "Update interval" = "Frissítési időköz";
+"Live" = "Élő";
 "Usage history" = "Használati előzmények";
 "Details" = "Részletek";
 "Top processes" = "Top folyamatok";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU használat";
-"CPU temperature" = "CPU hőmérséklet";
-"CPU frequency" = "CPU frekvencia";
 "System" = "Rendszer";
 "User" = "Felhasználó";
 "Idle" = "Tétlenség";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU terhelés";
 "Model" = "Modell";
 "Status" = "Állapot";
-"Utilization" = "Felhasználás";
-"Renderer utilization" = "Render használat";
-"Renderer utilization history" = "Render kihasználtsági előzmények"; // qwen3.8:27b
-"Tiler utilization" = "Tiler használat";
-"Tiler utilization history" = "Tiler kihasználtsági előzmények"; // qwen3.8:27b
 "GPU usage threshold" = "GPU használati küszöb";
 "GPU usage is" = "%0 a GPU használat";
 "ANE utilization" = "ANE kihasználtság"; // qwen3.8:27b
-"ANE utilization history" = "ANE-kihasználtság-történet"; // qwen3.8:27b
-"FPS history" = "FPS előzmények"; // qwen3.8:27b
-"GPU utilization history" = "GPU kihasználtsági előzmények"; // qwen3.8:27b
+"Memory usage history" = "Memóriahasználati előzmények";
 
 // RAM
 "Memory usage" = "Memóriahasználat";
 "Memory pressure" = "Memóriaterhelés";
-"Total" = "Teljes";
 "Used" = "Felhasznált";
 "App" = "Alkalmazás";
 "Wired" = "Nem lapozható";
@@ -426,6 +428,8 @@
 "Public IP" = "Nyilvános IP";
 "Local IP" = "Lokális IP";
 "Interface" = "Interfész";
+"Up" = "Engedélyezve";
+"Down" = "Letiltva";
 "Physical address" = "Fizikai cím";
 "Refresh" = "Frissítés";
 "Network interface" = "Hálózati interfész kiválasztása";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Adathasználati adatok alaphelyzetbe állítása";
 "VPN mode" = "VPN mód";
 "Standard" = "Szabvány";
+"Wi-Fi standard" = "Wi-Fi-szabvány";
 "Security" = "Biztonság";
 "Channel" = "Csatorna";
 "Autodetection" = "Automatikus észlelés";
 "Widget activation threshold" = "Widget aktivációs küszöbe";
 "Internet connection" = "Internet kapcsolat";
+"Online" = "Online";
+"Offline" = "Offline";
 "Connectivity host" = "Kapcsolati gazdagép";
 "Leave empty to disable the check" = "Hagyd üresen az ellenőrzés kikapcsolásához";
 "Connectivity history" = "Kapcsolati előzmények";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "24 óránként";
 "Last reset" = "Utolsó visszaállítás óta eltelt idő: %0";
 "Latency" = "Látencia"; // gemma4:31b
+"Jitter" = "Késleltetés ingadozása";
 "Address" = "Cím"; // translategemma:4b
 "WiFi network" = "WiFi hálózat"; // translategemma:4b
 "Local IP changed" = "A lokális IP megváltozott"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "Zaj"; // qwen3.8:27b
 "Signal" = "Jel"; // qwen3.8:27b
 "Speed" = "Sebesség"; // qwen3.8:27b
+"Link speed" = "Kapcsolati sebesség";
 "Network interface changed" = "Hálózati interfész módosult"; // qwen3.8:27b
 "WiFi network changed" = "WiFi hálózat módosult"; // qwen3.8:27b
 "This will be visible in the text widget" = "Ez látható lesz a szöveges widgeten"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth-küszöb"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Órák";
 "Time zone" = "Időzóna";
 "Local" = "Helyi";
 "Calendar" = "Naptár"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "Azonosító"; // qwen3.8:27b
 "Plan" = "Csomag"; // qwen3.8:27b
 "Monitoring" = "Figyelés"; // qwen3.8:27b
+"Modules" = "Modulok";
 "Control" = "Vezérlés"; // qwen3.8:27b
 "Update" = "Frissítés"; // qwen3.8:27b
 "Sign in" = "Bejelentkezés"; // qwen3.8:27b

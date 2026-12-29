@@ -4,7 +4,7 @@ private final class SharedEnergySource {
     static let shared = SharedEnergySource()
     private let cache: EnergySnapshotCache
     private var wakeObserver: NSObjectProtocol?
-
+    
     private init() {
         self.cache = EnergySnapshotCache(clock: { ProcessInfo.processInfo.systemUptime }, load: {
             guard let sample = StatsCopyEnergySample(), let raw = sample as? [[String: Any]] else { return nil }
@@ -19,11 +19,11 @@ private final class SharedEnergySource {
             cache?.invalidate()
         }
     }
-
+    
     deinit {
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
     }
-
+    
     func snapshot() -> EnergySnapshot? { self.cache.snapshot() }
 }
 

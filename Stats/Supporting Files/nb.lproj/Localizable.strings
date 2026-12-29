@@ -68,7 +68,6 @@
 "Cube" = "Kubisk";
 "Logarithmic" = "Logaritmisk";
 "Fixed scale" = "Fast"; // gemma4:31b
-"Cores" = "Kjerner";
 "Core" = "Kjerne"; // translategemma:4b
 "Settings" = "Innstillinger";
 "Name" = "Navn";
@@ -103,6 +102,9 @@
 "60 sec" = "60 sek"; // translategemma:4b
 "Eject" = "Legg ut"; // qwen3.8:27b
 "Enable" = "Aktiver"; // qwen3.8:27b
+"History" = "Historikk"; // gpt-6
+"Search" = "Søk"; // gpt-6
+"No results" = "Ingen resultater"; // gpt-6
 
 // Setup
 "Stats Setup" = "Stats-oppsett";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Ingen varsler tilgjengelige i denne modulen"; // gemma4:31b
 "Open Calendar" = "Åpne kalender"; // translategemma:4b
 "Toggle the module" = "Veksle modulen"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Forhåndsvisning er ikke tilgjengelig mens modulen er deaktivert.";
 "Open System Stats" = "Åpne System Stats"; // gemma4:31b
 "Close module settings" = "Lukk modulinnstillinger"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Sett Stats på pause";
 "Resume the Stats" = "Gjenoppta Stats";
 "Combined modules" = "Kombinerte moduler";
-"Show icon instead of widgets" = "Vis ikon i stedet for widgeter";
+"App icon" = "Appikon";
+"Mini bars" = "Ministolper";
+"Concentric rings" = "Konsentriske ringer";
+"Arc dial" = "Bueindikator";
+"Menu bar" = "Menylinje";
+"Alternate details on click" = "Bytt detaljer ved klikk";
+"Hold Option or Shift, or both." = "Hold inne Option eller Shift, eller begge.";
 "Combined details" = "Kombinerte detaljer"; // gemma4:31b
 "Spacing" = "Mellomrom";
 "Choose file" = "Velg fil"; // translategemma:4b
 "Stress tests" = "Stresstester"; // gemma4:31b
 "Keep the menubar items position" = "Behold posisjonen til menylinjeelementene"; // qwen3.8:27b
+"Keep notifications after recovery" = "Behold varsler når verdiene er normale igjen";
 
 // Dashboard
 "Serial number" = "Serienummer";
@@ -207,6 +217,7 @@
 "Frame" = "Ramme";
 "Value" = "Verdi";
 "Colorize" = "Fargelegg";
+"Gradient fill" = "Gradientfyll";
 "Colorize value" = "Fargelegg verdi";
 "Additional information" = "Tilleggsinformasjon";
 "Base" = "Basis"; // gemma4:31b
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Åpne modulinnstillinger";
 "Update interval" = "Oppdateringsintervall";
+"Live" = "Sanntid";
 "Usage history" = "Brukshistorikk";
 "Details" = "Detaljer";
 "Top processes" = "Topp-prosesser";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU-bruk";
-"CPU temperature" = "CPU-temperatur";
-"CPU frequency" = "CPU-frekvens";
 "System" = "System";
 "User" = "Bruker";
 "Idle" = "Ledig";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU-bruk";
 "Model" = "Modell";
 "Status" = "Status";
-"Utilization" = "Bruk";
-"Renderer utilization" = "Renderbruk";
-"Renderer utilization history" = "Renderingutnyttelsehistorikk"; // qwen3.8:27b
-"Tiler utilization" = "Tilerbruk";
-"Tiler utilization history" = "Tilerutnyttelsehistorikk"; // qwen3.8:27b
 "GPU usage threshold" = "GPU-bruksgrense";
 "GPU usage is" = "GPU-bruk er %0";
 "ANE utilization" = "ANE-utnyttelse"; // qwen3.8:27b
-"ANE utilization history" = "ANE-utnyttelsehistorikk"; // qwen3.8:27b
-"FPS history" = "FPS-historikk"; // qwen3.8:27b
-"GPU utilization history" = "GPU-utnyttelsehistorikk"; // qwen3.8:27b
+"Memory usage history" = "Historikk for minnebruk";
 
 // RAM
 "Memory usage" = "Minnebruk";
 "Memory pressure" = "Minnebelastning";
-"Total" = "Totalt";
 "Used" = "Brukt";
 "App" = "Programmer";
 "Wired" = "Opptatt";
@@ -426,6 +428,8 @@
 "Public IP" = "Offentlig IP";
 "Local IP" = "Lokal IP";
 "Interface" = "Grensesnitt";
+"Up" = "Aktivert";
+"Down" = "Deaktivert";
 "Physical address" = "Fysisk addresse";
 "Refresh" = "Oppfrisk";
 "Network interface" = "Nettverksgrensesnitt";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Nullstill databruk";
 "VPN mode" = "VPN-modus";
 "Standard" = "Standard";
+"Wi-Fi standard" = "Wi-Fi-standard";
 "Security" = "Sikkerhet";
 "Channel" = "Kanal";
 "Autodetection" = "Automatisk deteksjon";
 "Widget activation threshold" = "Statistikkaktiveringsgrense";
 "Internet connection" = "Internett-tilkobling";
+"Online" = "Tilkoblet";
+"Offline" = "Frakoblet";
 "Connectivity host" = "Tilkoblingsvert";
 "Leave empty to disable the check" = "La stå tom for å deaktivere sjekken";
 "Connectivity history" = "Tilkoblingshistorikk";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Hver 24. time";
 "Last reset" = "Sist nullstilt %0 siden";
 "Latency" = "Forsinkelse"; // translategemma:4b
+"Jitter" = "Forsinkelsesvariasjon";
 "Address" = "Adresse"; // translategemma:4b
 "WiFi network" = "WiFi-nettverk"; // translategemma:4b
 "Local IP changed" = "Lokal IP har endret seg"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "Støy"; // qwen3.8:27b
 "Signal" = "Signal";
 "Speed" = "Hastighet"; // qwen3.8:27b
+"Link speed" = "Tilkoblingshastighet";
 "Network interface changed" = "Nettverksgrensesnitt endret"; // qwen3.8:27b
 "WiFi network changed" = "WiFi-nettverket endret"; // qwen3.8:27b
 "This will be visible in the text widget" = "Dette vil være synlig i tekstwidgeten"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetooth-terkel"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Klokker";
 "Time zone" = "Tidssone";
 "Local" = "Lokal";
 "Calendar" = "Kalender"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "Identifikator"; // qwen3.8:27b
 "Plan" = "Plan";
 "Monitoring" = "Overvåking"; // qwen3.8:27b
+"Modules" = "Moduler";
 "Control" = "Kontroll"; // qwen3.8:27b
 "Update" = "Oppdater"; // qwen3.8:27b
 "Sign in" = "Logg inn"; // qwen3.8:27b

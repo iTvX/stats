@@ -68,7 +68,6 @@
 "Cube" = "Кубическое";
 "Logarithmic" = "Логарифмическое";
 "Fixed scale" = "Фиксированное";
-"Cores" = "Ядра";
 "Core" = "Ядро";
 "Settings" = "Настройки";
 "Name" = "Название";
@@ -103,6 +102,9 @@
 "60 sec" = "60 сек";
 "Eject" = "Извлечь"; // qwen3.8:27b
 "Enable" = "Включить"; // qwen3.8:27b
+"History" = "История"; // gpt-6
+"Search" = "Поиск"; // gpt-6
+"No results" = "Ничего не найдено"; // gpt-6
 
 // Setup
 "Stats Setup" = "Настройки Stats";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "В этом модуле нет доступных уведомлений";
 "Open Calendar" = "Открыть календарь";
 "Toggle the module" = "Переключить модуль";
+"Preview is unavailable while module is disabled." = "Предварительный просмотр недоступен, пока модуль отключён.";
 "Open System Stats" = "Открыть System Stats";
 "Close module settings" = "Закрыть настройки модуля"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Приостановить Stats";
 "Resume the Stats" = "Возобновить Stats";
 "Combined modules" = "Комбинированные модули";
-"Show icon instead of widgets" = "Показывать значок вместо виджетов";
+"App icon" = "Значок приложения";
+"Mini bars" = "Мини-столбцы";
+"Concentric rings" = "Концентрические кольца";
+"Arc dial" = "Дуговой индикатор";
+"Menu bar" = "Строка меню";
+"Alternate details on click" = "Переключать детали по щелчку";
+"Hold Option or Shift, or both." = "Удерживайте Option или Shift либо обе клавиши.";
 "Combined details" = "Комбинированные детали";
 "Spacing" = "Интервал";
 "Choose file" = "Выбрать файл";
 "Stress tests" = "Стресс-тесты";
 "Keep the menubar items position" = "Сохранять расположение элементов строки меню"; // qwen3.8:27b
+"Keep notifications after recovery" = "Сохранять уведомления после возврата значений в норму";
 
 // Dashboard
 "Serial number" = "Серийный номер";
@@ -207,6 +217,7 @@
 "Frame" = "Рамка";
 "Value" = "Значение";
 "Colorize" = "Раскрасить";
+"Gradient fill" = "Градиентная заливка";
 "Colorize value" = "Раскрасить значение";
 "Additional information" = "Дополнительная информация";
 "Base" = "Основа";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Открыть настройки модуля";
 "Update interval" = "Интервал обновления";
+"Live" = "Сейчас";
 "Usage history" = "История использования";
 "Details" = "Подробности";
 "Top processes" = "Топ процессы";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "Использование процессора";
-"CPU temperature" = "Температура процессора";
-"CPU frequency" = "Частота процессора";
 "System" = "Система";
 "User" = "Пользователь";
 "Idle" = "Свободно";
@@ -317,22 +327,14 @@
 "GPU utilization" = "Использование графического процессора";
 "Model" = "Модель";
 "Status" = "Статус";
-"Utilization" = "Использование";
-"Renderer utilization" = "Использование рендерера";
-"Renderer utilization history" = "История загрузки рендера"; // qwen3.8:27b
-"Tiler utilization" = "Использование тайлера";
-"Tiler utilization history" = "История загрузки Tiler"; // qwen3.8:27b
 "GPU usage threshold" = "Порог использования графического процессора";
 "GPU usage is" = "Использование графического процессора %0";
 "ANE utilization" = "Использование ANE"; // qwen3.8:27b
-"ANE utilization history" = "История загрузки ANE"; // qwen3.8:27b
-"FPS history" = "История FPS"; // qwen3.8:27b
-"GPU utilization history" = "История загрузки GPU"; // qwen3.8:27b
+"Memory usage history" = "История использования памяти";
 
 // RAM
 "Memory usage" = "Нагрузка на память";
 "Memory pressure" = "Уровень нагрузки";
-"Total" = "Всего";
 "Used" = "Используется";
 "App" = "Программы";
 "Wired" = "Зарезервированная";
@@ -426,6 +428,8 @@
 "Public IP" = "Публичный IP";
 "Local IP" = "Локальный IP";
 "Interface" = "Интерфейс";
+"Up" = "Включён";
+"Down" = "Выключен";
 "Physical address" = "Физический адрес";
 "Refresh" = "Обновить";
 "Network interface" = "Сетевой интерфейс";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Сбросить использование данных";
 "VPN mode" = "Режим VPN";
 "Standard" = "Стандарт";
+"Wi-Fi standard" = "Стандарт Wi-Fi";
 "Security" = "Шифрование";
 "Channel" = "Канал";
 "Autodetection" = "Автоопределение";
 "Widget activation threshold" = "Порог активации виджета";
 "Internet connection" = "Интернет-соединение";
+"Online" = "В сети";
+"Offline" = "Не в сети";
 "Connectivity host" = "Хост подключения";
 "Leave empty to disable the check" = "Оставьте пустым, чтобы отключить проверку";
 "Connectivity history" = "История подключения";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Каждые 24 часа";
 "Last reset" = "Последний сброс %0 назад";
 "Latency" = "Задержка";
+"Jitter" = "Джиттер";
 "Address" = "Адрес";
 "WiFi network" = "Сеть Wi-Fi";
 "Local IP changed" = "Локальный IP-адрес был изменён";
@@ -464,6 +472,7 @@
 "Noise" = "Шум"; // qwen3.8:27b
 "Signal" = "Сигнал"; // qwen3.8:27b
 "Speed" = "Скорость"; // qwen3.8:27b
+"Link speed" = "Скорость соединения";
 "Network interface changed" = "Сетевой интерфейс изменён"; // qwen3.8:27b
 "WiFi network changed" = "Сеть Wi-Fi изменена"; // qwen3.8:27b
 "This will be visible in the text widget" = "Это будет видно в текстовом виджете"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Порог Bluetooth"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Часы";
 "Time zone" = "Часовой пояс";
 "Local" = "Локальный";
 "Calendar" = "Календарь";
@@ -560,6 +570,7 @@
 "Identificator" = "Идентификатор"; // qwen3.8:27b
 "Plan" = "План"; // qwen3.8:27b
 "Monitoring" = "Мониторинг"; // qwen3.8:27b
+"Modules" = "Модули";
 "Control" = "Управление"; // qwen3.8:27b
 "Update" = "Обновить"; // qwen3.8:27b
 "Sign in" = "Войти"; // qwen3.8:27b

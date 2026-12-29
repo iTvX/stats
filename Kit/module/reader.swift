@@ -11,11 +11,6 @@
 
 import Cocoa
 
-public enum ReaderDefaults {
-    public static let sensors = 3
-    public static let diskCapacity = 10
-}
-
 public protocol Reader_p {
     var popup: Bool { get }
     var preview: Bool { get }
@@ -23,7 +18,6 @@ public protocol Reader_p {
     
     func setup()
     func read()
-    func requestRead()
     func terminate()
     
     func start()
@@ -45,6 +39,14 @@ public protocol ReaderInternal_p {
     func read()
 }
 
+public protocol HistoryValues {
+    var historyValues: [String: Double] { get }
+}
+
+internal func readerName(_ type: AnyClass) -> String {
+    String(NSStringFromClass(type).split(separator: ".").last ?? "unknown")
+}
+
 open class Reader<T: Codable>: NSObject, ReaderInternal_p {
     public var log: NextLog {
         NextLog.shared.copy(category: "\(String(describing: self))")
@@ -56,7 +58,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
         set { self.valueQueue.sync { self._value = newValue } }
     }
     public var name: String {
-        String(NSStringFromClass(type(of: self)).split(separator: ".").last ?? "unknown")
+        readerName(type(of: self))
     }
     
     public var interval: Double? = nil
@@ -91,12 +93,11 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
     private var alignGeneration: UInt = 0
     private let alignQueue = DispatchQueue(label: "eu.exelban.readerAlignQueue")
     
-    public init(_ module: ModuleType, popup: Bool = false, preview: Bool = false, history: Bool = false, defaultInterval: Int = 1, callback: @escaping (T?) -> Void = {_ in }) {
+    public init(_ module: ModuleType, popup: Bool = false, preview: Bool = false, history: Bool = false, callback: @escaping (T?) -> Void = {_ in }) {
         self.popup = popup
         self.preview = preview
         self.module = module
         self.history = history
-        self.defaultInterval = defaultInterval
         self.callbackHandler = callback
         
         super.init()
@@ -137,12 +138,11 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
         }
     }
     
-    /// Schedules manual and timer refreshes on the same background queue.
-    /// A burst keeps at most one trailing refresh while a read is in flight.
+    // Manual and timer reads share one background queue. Requests made while a read is running are merged into one.
     public func requestRead() {
         self.readRequests.request { [weak self] in self?.read() }
     }
-
+    
     private func requestActiveRead() {
         guard self.active else { return }
         self.readRequests.request { [weak self] in
@@ -150,7 +150,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
             self.read()
         }
     }
-
+    
     open func read() {}
     open func setup() {}
     open func terminate() {}
@@ -171,7 +171,12 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
             guard elapsed > 0, elapsed <= interval * 3 else { return }
             guard abs(date.timeIntervalSince(previous.date) - elapsed) < max(interval, 1) else { return }
             
-            DB.shared.recordHistory(key: "\(self.module.stringValue)@\(self.name)", value: value, at: date, duration: elapsed)
+            let key = "\(self.module.stringValue)@\(self.name)"
+            if let sample = value as? HistoryValues {
+                DB.shared.recordHistory(key: key, value: sample.historyValues, at: date, duration: elapsed)
+            } else {
+                DB.shared.recordHistory(key: key, value: value, at: date, duration: elapsed)
+            }
         }
     }
     
@@ -275,7 +280,7 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
         let generation = self.alignGeneration
         self.alignQueue.asyncAfter(deadline: .now() + self.delayToNextSecondBoundary()) { [weak self] in
             guard let self, self.alignGeneration == generation, self.repeatTask == nil else { return }
-
+            
             self.requestRead()
             self.repeatTask = Repeater(seconds: Int(interval)) { [weak self] in
                 self?.requestActiveRead()
@@ -286,10 +291,10 @@ open class Reader<T: Codable>: NSObject, ReaderInternal_p {
     
     public func sleepMode(state: Bool) {
         guard state != self.sleep else { return }
-
+        
         debug("Sleep mode: \(state ? "on" : "off")", log: self.log)
         self.sleep = state
-
+        
         if state {
             if self.locked {
                 self.pause()

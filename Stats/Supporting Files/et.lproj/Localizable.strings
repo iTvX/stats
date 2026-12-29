@@ -68,7 +68,6 @@
 "Cube" = "Kuup";
 "Logarithmic" = "Logaritmiline";
 "Fixed scale" = "Fikseeritud skaala";
-"Cores" = "Tuumad";
 "Core" = "Tuum";
 "Settings" = "Seaded";
 "Name" = "Nimi";
@@ -103,6 +102,9 @@
 "60 sec" = "60 sekundit";
 "Eject" = "Eemalda"; // qwen3.8:27b
 "Enable" = "Luba"; // qwen3.8:27b
+"History" = "Ajalugu"; // gpt-6
+"Search" = "Otsi"; // gpt-6
+"No results" = "Tulemusi pole"; // gpt-6
 
 // Setup
 "Stats Setup" = "Stats seadistamine";
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Selles moodulis pole saadaval teavitusi.";
 "Open Calendar" = "Ava kalender";
 "Toggle the module" = "Lülita moodul sisse";
+"Preview is unavailable while module is disabled." = "Eelvaade pole saadaval, kui moodul on välja lülitatud.";
 "Open System Stats" = "Ava System Stats"; // gemma4:31b
 "Close module settings" = "Sulge mooduli seaded"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Peata Stats";
 "Resume the Stats" = "Jätka Stats";
 "Combined modules" = "Kombineeritud moodulid";
-"Show icon instead of widgets" = "Näita vidinate asemel ikooni";
+"App icon" = "Rakenduse ikoon";
+"Mini bars" = "Miniribad";
+"Concentric rings" = "Kontsentrilised rõngad";
+"Arc dial" = "Kaarnäidik";
+"Menu bar" = "Menüüriba";
+"Alternate details on click" = "Vaheta üksikasju klõpsamisel";
+"Hold Option or Shift, or both." = "Hoia all klahvi Option või Shift või mõlemat.";
 "Combined details" = "Ühendatud andmed";
 "Spacing" = "Vahekaugus";
 "Choose file" = "Vali fail";
 "Stress tests" = "Stressitestid";
 "Keep the menubar items position" = "Hoida menüüriba elementide asukohta"; // qwen3.8:27b
+"Keep notifications after recovery" = "Säilita märguanded, kui väärtused normaliseeruvad";
 
 // Dashboard
 "Serial number" = "Seerianumber";
@@ -207,6 +217,7 @@
 "Frame" = "Raam";
 "Value" = "Väärtus";
 "Colorize" = "Värvi";
+"Gradient fill" = "Üleminekutäide";
 "Colorize value" = "Värvi väärtus";
 "Additional information" = "Lisateave";
 "Base" = "Alus";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Ava mooduli sätted";
 "Update interval" = "Värskendamise intervall";
+"Live" = "Reaalajas";
 "Usage history" = "Kasutusajalugu";
 "Details" = "Üksikasjad";
 "Top processes" = "Tipp-protsessid";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "CPU kasutus";
-"CPU temperature" = "CPU temperatuur";
-"CPU frequency" = "CPU sagedus";
 "System" = "Süsteem";
 "User" = "Kasutaja";
 "Idle" = "Ootel";
@@ -317,22 +327,14 @@
 "GPU utilization" = "GPU kasutus";
 "Model" = "Mudel";
 "Status" = "Olek";
-"Utilization" = "Kasutus";
-"Renderer utilization" = "Renderdamise kasutus";
-"Renderer utilization history" = "Renderduse kasutuse ajalugu"; // qwen3.8:27b
-"Tiler utilization" = "Osapõhise renderdaja kasutus";
-"Tiler utilization history" = "Tileri kasutuse ajalugu"; // qwen3.8:27b
 "GPU usage threshold" = "GPU kasutuslävi";
 "GPU usage is" = "GPU kasutus on %0";
 "ANE utilization" = "ANE kasutus"; // qwen3.8:27b
-"ANE utilization history" = "ANE kasutusajalugu"; // qwen3.8:27b
-"FPS history" = "FPS-i ajalugu"; // qwen3.8:27b
-"GPU utilization history" = "GPU kasutuse ajalugu"; // qwen3.8:27b
+"Memory usage history" = "Mälukasutuse ajalugu";
 
 // RAM
 "Memory usage" = "Mälu kasutus";
 "Memory pressure" = "Mälu surve";
-"Total" = "Kokku";
 "Used" = "Kasutatud";
 "App" = "Rakendus";
 "Wired" = "Juhtmega";
@@ -426,6 +428,8 @@
 "Public IP" = "Avalik IP";
 "Local IP" = "Kohalik IP";
 "Interface" = "Liides";
+"Up" = "Lubatud";
+"Down" = "Keelatud";
 "Physical address" = "Füüsiline aadress";
 "Refresh" = "Värskenda";
 "Network interface" = "Võrguliides";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Lähtesta andmekasutus";
 "VPN mode" = "VPN-režiim";
 "Standard" = "Standardne"; // qwen3.8:27b
+"Wi-Fi standard" = "Wi-Fi standard";
 "Security" = "Turvalisus";
 "Channel" = "Kanal";
 "Autodetection" = "Automaattuvastus";
 "Widget activation threshold" = "Vidina aktiveerimise lävi";
 "Internet connection" = "Internetiühendus";
+"Online" = "Võrgus";
+"Offline" = "Võrguühenduseta";
 "Connectivity host" = "Ühendushost";
 "Leave empty to disable the check" = "Kontrolli keelamiseks jätke tühjaks";
 "Connectivity history" = "Ühenduse ajalugu";
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Iga 24 tunni järel";
 "Last reset" = "Viimane lähtestamine %0 tagasi";
 "Latency" = "Latents";
+"Jitter" = "Viivituse kõikumine";
 "Address" = "Aadress";
 "WiFi network" = "Wifi võrk";
 "Local IP changed" = "Lokaalne IP-aadress on muutunud";
@@ -464,6 +472,7 @@
 "Noise" = "Müra"; // qwen3.8:27b
 "Signal" = "Signaal"; // qwen3.8:27b
 "Speed" = "Kiirus"; // qwen3.8:27b
+"Link speed" = "Ühenduse kiirus";
 "Network interface changed" = "Võrguliides muutunud"; // qwen3.8:27b
 "WiFi network changed" = "WiFi võrk muutus"; // qwen3.8:27b
 "This will be visible in the text widget" = "See on nähtav tekstivihikus"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Bluetoothi lävi"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Kellad";
 "Time zone" = "Ajavöönd";
 "Local" = "Kohalik";
 "Calendar" = "Kalender";
@@ -560,6 +570,7 @@
 "Identificator" = "Idendifikaator"; // qwen3.8:27b
 "Plan" = "Plaan"; // qwen3.8:27b
 "Monitoring" = "Jälgimine"; // qwen3.8:27b
+"Modules" = "Moodulid";
 "Control" = "Kontroll"; // qwen3.8:27b
 "Update" = "Uuenda"; // qwen3.8:27b
 "Sign in" = "Logi sisse"; // qwen3.8:27b

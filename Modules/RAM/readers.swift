@@ -69,6 +69,14 @@ internal class UsageReader: Reader<RAM_Usage> {
             default: pressureValue = .normal
             }
             
+            var memoryLevel: Int32 = 0
+            var memoryLevelSize = MemoryLayout<Int32>.size
+            var pressurePercentage: Int? = nil
+            if sysctlbyname("kern.memorystatus_level", &memoryLevel, &memoryLevelSize, nil, 0) == 0,
+               memoryLevelSize == MemoryLayout<Int32>.size, (0...100).contains(memoryLevel) {
+                pressurePercentage = 100 - Int(memoryLevel)
+            }
+            
             var stringSize: size_t = MemoryLayout<xsw_usage>.size
             var swap: xsw_usage = xsw_usage()
             sysctlbyname("vm.swapusage", &swap, &stringSize, nil, 0)
@@ -91,7 +99,7 @@ internal class UsageReader: Reader<RAM_Usage> {
                     used: Double(swap.xsu_used),
                     free: Double(swap.xsu_avail)
                 ),
-                pressure: Pressure(level: pressureLevel, value: pressureValue),
+                pressure: Pressure(level: pressureLevel, value: pressureValue, percentage: pressurePercentage),
                 
                 swapins: swapins,
                 swapouts: swapouts
@@ -103,7 +111,7 @@ internal class UsageReader: Reader<RAM_Usage> {
     }
 }
 
-public class ProcessReader: CommandReader<[TopProcess]> {
+public class ProcessReader: Reader<[TopProcess]> {
     private let title: String = "RAM"
     
     private var numberOfProcesses: Int {
@@ -123,19 +131,19 @@ public class ProcessReader: CommandReader<[TopProcess]> {
     }
     
     public override func read() {
-        let count = self.numberOfProcesses
-        let combined = self.combinedProcesses
-        guard count > 0 else { return }
-        // Framework totals are not used by the pid/command/mem view. Per-process
-        // physical footprint collection is independent of top's framework scan.
-        var arguments = ["-l", "1", "-F", "-o", "mem", "-stats", "pid,command,mem"]
-        if !combined { arguments += ["-n", "\(count)"] }
-        guard let sample = self.runCommand("/usr/bin/top", arguments: arguments) else { return }
-        // Decode leniently: a process name truncated inside a multibyte
-        // character must not discard the whole list.
-        let output = String(decoding: sample.stdout, as: UTF8.self)
-        guard !output.isEmpty else { return }
-
+        if self.numberOfProcesses == 0 {
+            return
+        }
+        
+        let arguments: [String]
+        if self.combinedProcesses {
+            arguments = ["-l", "1", "-o", "mem", "-stats", "pid,command,mem"]
+        } else {
+            arguments = ["-l", "1", "-o", "mem", "-n", "\(self.numberOfProcesses)", "-stats", "pid,command,mem"]
+        }
+        
+        guard let output = processList(path: "/usr/bin/top", arguments: arguments, timeout: 10) else { return }
+        
         var processes: [TopProcess] = []
         output.enumerateLines { (line, _) in
             if line.matches("^\\d+\\** +.* +\\d+[A-Z]*\\+?\\-? *$") {
@@ -143,8 +151,7 @@ public class ProcessReader: CommandReader<[TopProcess]> {
             }
         }
         
-        if !combined {
-            guard self.commandRunner.accepts(sample) else { return }
+        if !self.combinedProcesses {
             self.callback(processes)
             return
         }
@@ -162,13 +169,12 @@ public class ProcessReader: CommandReader<[TopProcess]> {
         }
         
         var result: [TopProcess] = []
-        for (groupKey, processes) in processGroups {
+        for (_, processes) in processGroups {
             let totalUsage = processes.reduce(0) { $0 + $1.usage }
             let firstProcess = processes.first!
-            let responsiblePid = Int(groupKey) ?? firstProcess.pid
             let name: String
             
-            if let app = NSRunningApplication(processIdentifier: pid_t(responsiblePid)),
+            if let app = NSRunningApplication(processIdentifier: pid_t(ProcessReader.getResponsiblePid(firstProcess.pid))),
                let appName = app.localizedName {
                 name = appName
             } else {
@@ -176,15 +182,14 @@ public class ProcessReader: CommandReader<[TopProcess]> {
             }
             
             result.append(TopProcess(
-                pid: responsiblePid,
+                pid: ProcessReader.getResponsiblePid(firstProcess.pid),
                 name: name,
                 usage: totalUsage
             ))
         }
         
         result.sort { $0.usage > $1.usage }
-        guard self.commandRunner.accepts(sample) else { return }
-        self.callback(Array(result.prefix(count)))
+        self.callback(Array(result.prefix(self.numberOfProcesses)))
     }
     
     private static let dynGetResponsiblePidFunc: UnsafeMutableRawPointer? = {
@@ -228,7 +233,7 @@ public class ProcessReader: CommandReader<[TopProcess]> {
         var command = arr.joined(separator: " ")
             .replacingOccurrences(of: pidString, with: "")
             .trimmingCharacters(in: .whitespaces)
-        
+            
         if let regex = try? NSRegularExpression(pattern: " (\\+|\\-)*$", options: .caseInsensitive) {
             command = regex.stringByReplacingMatches(in: command, options: [], range: NSRange(location: 0, length: command.count), withTemplate: "")
         }

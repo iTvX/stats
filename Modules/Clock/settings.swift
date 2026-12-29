@@ -18,7 +18,7 @@ let tzColumnID = NSUserInterfaceItemIdentifier(rawValue: "tz")
 let calendarColumnID = NSUserInterfaceItemIdentifier(rawValue: "calendar")
 let statusColumnID = NSUserInterfaceItemIdentifier(rawValue: "status")
 
-internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate {
+internal class Settings: NSStackView, Settings_v, NSTableViewDelegate, NSTableViewDataSource, NSTextFieldDelegate {
     public var callback: (() -> Void) = {}
     
     private var cachedList: [Clock_t] = []
@@ -40,8 +40,8 @@ internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NST
     
     private var title: String
     
-    private lazy var scrollView = NSScrollView()
-    private lazy var tableView = NSTableView()
+    private let scrollView = NSScrollView()
+    private let tableView = NSTableView()
     private var footerView: NSStackView? = nil
     private var deleteButton: NSButton? = nil
     
@@ -68,10 +68,6 @@ internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NST
         self.distribution = .gravityAreas
         self.spacing = 0
         
-        self.deferContent { [weak self] in self?.buildContent(module) }
-    }
-
-    private func buildContent(_ module: ModuleType) {
         self.scrollView.documentView = self.tableView
         self.scrollView.hasHorizontalScroller = false
         self.scrollView.hasVerticalScroller = true
@@ -121,7 +117,7 @@ internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NST
         separator.boxType = .separator
         
         self.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Sync with NTP server"), component: switchView(
+            PreferencesRow(localizedString("Sync with NTP server"), component: self.switchView(
                 action: #selector(self.toggleNTPSync),
                 state: self.ntpSync
             ))
@@ -195,7 +191,6 @@ internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NST
     }
     
     func load(widgets: [Kit.widget_t]) {
-        self.prepareContent()
         self.tableView.reloadData()
     }
     
@@ -222,7 +217,7 @@ internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NST
             text.widthAnchor.constraint(equalTo: cell.widthAnchor).isActive = true
             text.centerYAnchor.constraint(equalTo: cell.centerYAnchor).isActive = true
         case tzColumnID:
-            let select: NSPopUpButton = selectView(action: #selector(self.toggleTZ), items: Clock.zones, selected: item.tz)
+            let select: NSPopUpButton = self.selectView(action: #selector(self.toggleTZ), items: Clock.zones, selected: item.tz)
             select.identifier = NSUserInterfaceItemIdentifier("\(row)")
             select.itemArray.forEach { $0.identifier = NSUserInterfaceItemIdentifier("\(row)") }
             select.sizeToFit()
@@ -231,7 +226,7 @@ internal class Settings: DeferredStackView, Settings_v, NSTableViewDelegate, NST
             select.widthAnchor.constraint(lessThanOrEqualToConstant: 132).isActive = true
             cell.addSubview(select)
         case calendarColumnID:
-            let select: NSPopUpButton = selectView(action: #selector(self.toggleCalendar), items: Clock.calendars, selected: item.calendar)
+            let select: NSPopUpButton = self.selectView(action: #selector(self.toggleCalendar), items: Clock.calendars, selected: item.calendar)
             select.identifier = NSUserInterfaceItemIdentifier("\(row)")
             select.itemArray.forEach { $0.identifier = NSUserInterfaceItemIdentifier("\(row)") }
             select.sizeToFit()

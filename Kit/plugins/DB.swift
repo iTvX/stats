@@ -79,8 +79,6 @@ public class DB {
     
     private var lldb: LLDB? = nil
     private let queue = DispatchQueue(label: "eu.exelban.db")
-    private let snapshotWriteLock = NSLock()
-    private let snapshotClock: () -> Date
     private let ttl: Int = 60*60
     private var compactionTimer: DispatchSourceTimer?
     
@@ -104,7 +102,6 @@ public class DB {
     }
     
     init() {
-        self.snapshotClock = Date.init
         let fileManager = FileManager.default
         let supportPath = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!.appendingPathComponent("Stats")
         let tmpPath = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("Stats")
@@ -121,12 +118,6 @@ public class DB {
         
         print("ERROR INITIALIZE DB")
     }
-
-    // Allows isolated storage tests without opening the user's database or timers.
-    internal init(storage: LLDB, now: @escaping () -> Date = Date.init) {
-        self.lldb = storage
-        self.snapshotClock = now
-    }
     
     deinit {
         self.historyTimer?.cancel()
@@ -142,25 +133,19 @@ public class DB {
     }
     
     public func insert(key: String, value: Codable, force: Bool = false) {
-        // Keep normal and forced saves ordered without holding the cache queue
-        // during encoding or disk I/O. Throttled samples still update the cache.
-        self.snapshotWriteLock.lock()
-        defer { self.snapshotWriteLock.unlock() }
-        let now = self.snapshotClock()
-        let shouldWrite: Bool = self.queue.sync {
+        let str: String? = self.queue.sync {
             self._values[key] = value
-            // Compare raw intervals instead of Dates; Date >= crashed on macOS 27.2 (#3725).
-            if !force, let ts = self._writeTS[key],
-               now.timeIntervalSinceReferenceDate >= ts.timeIntervalSinceReferenceDate,
-               now.timeIntervalSince(ts) < 30 {
-                return false
+            let now = Date()
+            if !force, let ts = self._writeTS[key], (now.timeIntervalSince1970-ts.timeIntervalSince1970) < 30 {
+                return nil
             }
-            return true
+            guard let blobData = try? JSONEncoder().encode(value), let str = String(data: blobData, encoding: .utf8) else { return nil }
+            self._writeTS[key] = now
+            return str
         }
-        guard shouldWrite else { return }
-        guard let blobData = try? JSONEncoder().encode(value), let str = String(data: blobData, encoding: .utf8),
-              self.lldb?.insert(key, value: str) == true else { return }
-        self.queue.sync { self._writeTS[key] = now }
+        guard let str else { return }
+        
+        self.lldb?.insert(key, value: str)
     }
     
     public func findOne<T: Decodable>(_ dynamicType: T.Type, key: String) -> T? {
@@ -239,7 +224,7 @@ public class DB {
             }
         } else if let object = object as? [String: Any] {
             for (key, value) in object {
-                self.historyValues(value, path: "\(path)/field:\(self.historyPath(key))", values: &values)
+                self.historyValues(value, path: "\(path)/field:\(DB.historyPath(key))", values: &values)
             }
         } else if let array = object as? [Any] {
             let identifiers = array.map{ ($0 as? [String: Any]).flatMap{ self.historyIdentity($0) } }
@@ -250,7 +235,7 @@ public class DB {
                 if value is [String: Any] {
                     // Ambiguous objects remain in the snapshot without combining unrelated measurements.
                     guard let identifier = identifiers[index], counts[identifier] == 1 else { continue }
-                    self.historyValues(value, path: "\(path)/item:\(self.historyPath(identifier))", values: &values)
+                    self.historyValues(value, path: "\(path)/item:\(DB.historyPath(identifier))", values: &values)
                 } else {
                     self.historyValues(value, path: "\(path)/index:\(index)", values: &values)
                 }
@@ -258,7 +243,7 @@ public class DB {
         }
     }
     
-    private func historyPath(_ value: String) -> String {
+    internal static func historyPath(_ value: String) -> String {
         // Segment types distinguish fields, array indices and device identities.
         value.replacingOccurrences(of: "~", with: "~0").replacingOccurrences(of: "/", with: "~1")
     }

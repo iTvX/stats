@@ -53,10 +53,6 @@ class Notifications: NotificationsWrapper {
         self.publicIPState = Store.shared.bool(key: "\(self.module)_notifications_publicIP_state", defaultValue: self.publicIPState)
         self.wifiState = Store.shared.bool(key: "\(self.module)_notifications_wifi_state", defaultValue: self.wifiState)
         
-        self.deferContent { [weak self] in self?.buildContent(module) }
-    }
-
-    private func buildContent(_ module: ModuleType) {
         self.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Status"), component: PreferencesSwitch(
                 action: self.toggleConnectionState, state: self.connectionState, with: StepperInput(
@@ -64,19 +60,19 @@ class Notifications: NotificationsWrapper {
                     callback: self.changeWidgetConnectionThreshold
                 )
             )),
-            PreferencesRow(localizedString("Network interface"), component: switchView(
+            PreferencesRow(localizedString("Network interface"), component: self.switchView(
                 action: #selector(self.toggleInterfaceState),
                 state: self.interfaceState
             )),
-            PreferencesRow(localizedString("Local IP"), component: switchView(
+            PreferencesRow(localizedString("Local IP"), component: self.switchView(
                 action: #selector(self.toggleLocalIPState),
                 state: self.localIPState
             )),
-            PreferencesRow(localizedString("Public IP"), component: switchView(
+            PreferencesRow(localizedString("Public IP"), component: self.switchView(
                 action: #selector(self.toggleNPublicIPState),
                 state: self.publicIPState
             )),
-            PreferencesRow(localizedString("WiFi network"), component: switchView(
+            PreferencesRow(localizedString("WiFi network"), component: self.switchView(
                 action: #selector(self.toggleWiFiState),
                 state: self.wifiState
             ))

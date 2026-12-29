@@ -68,7 +68,6 @@
 "Cube" = "Kubus"; // translategemma:4b
 "Logarithmic" = "Logaritmik"; // translategemma:4b
 "Fixed scale" = "Tetap"; // gemma4:31b
-"Cores" = "Inti"; // translategemma:4b
 "Core" = "Inti"; // translategemma:4b
 "Settings" = "Pengaturan"; // translategemma:4b
 "Name" = "Nama"; // translategemma:4b
@@ -103,6 +102,9 @@
 "60 sec" = "60 detik"; // translategemma:4b
 "Eject" = "Keluarkan"; // qwen3.8:27b
 "Enable" = "Aktifkan"; // qwen3.8:27b
+"History" = "Riwayat"; // gpt-6
+"Search" = "Cari"; // gpt-6
+"No results" = "Tidak ada hasil"; // gpt-6
 
 // Setup
 "Stats Setup" = "Pengaturan Stats"; // gemma4:31b
@@ -150,6 +152,7 @@
 "No notifications available in this module" = "Tidak ada notifikasi yang tersedia di modul ini"; // gemma4:31b
 "Open Calendar" = "Buka Kalender"; // translategemma:4b
 "Toggle the module" = "Alihkan modul"; // gemma4:31b
+"Preview is unavailable while module is disabled." = "Pratinjau tidak tersedia saat modul dinonaktifkan.";
 "Open System Stats" = "Buka System Stats"; // gemma4:31b
 "Close module settings" = "Tutup pengaturan modul"; // qwen3.8:27b
 
@@ -170,12 +173,19 @@
 "Pause the Stats" = "Jeda Stats"; // gemma4:31b
 "Resume the Stats" = "Lanjutkan Stats"; // gemma4:31b
 "Combined modules" = "Modul gabungan"; // gemma4:31b
-"Show icon instead of widgets" = "Tampilkan ikon sebagai pengganti widget";
+"App icon" = "Ikon aplikasi";
+"Mini bars" = "Batang mini";
+"Concentric rings" = "Cincin konsentris";
+"Arc dial" = "Indikator busur";
+"Menu bar" = "Bar menu";
+"Alternate details on click" = "Ganti detail saat diklik";
+"Hold Option or Shift, or both." = "Tahan Option atau Shift, atau keduanya.";
 "Combined details" = "Detail gabungan"; // gemma4:31b
 "Spacing" = "Jarak"; // translategemma:4b
 "Choose file" = "Pilih file"; // translategemma:4b
 "Stress tests" = "Uji stres"; // gemma4:31b
 "Keep the menubar items position" = "Pertahankan posisi item menubar"; // qwen3.8:27b
+"Keep notifications after recovery" = "Pertahankan notifikasi setelah nilai kembali normal";
 
 // Dashboard
 "Serial number" = "Nomor serial";
@@ -207,6 +217,7 @@
 "Frame" = "Bingkai";
 "Value" = "Nilai";
 "Colorize" = "Warnai"; // gemma4:31b
+"Gradient fill" = "Isian gradien";
 "Colorize value" = "Warnai nilai"; // gemma4:31b
 "Additional information" = "Informasi tambahan";
 "Base" = "Basis";
@@ -245,6 +256,7 @@
 // Module Kit
 "Open module settings" = "Buka pengaturan modul";
 "Update interval" = "Interval pembaruan";
+"Live" = "Langsung";
 "Usage history" = "Riwayat penggunaan";
 "Details" = "Rincian";
 "Top processes" = "Proses teratas";
@@ -274,8 +286,6 @@
 
 // CPU
 "CPU usage" = "Penggunaan CPU";
-"CPU temperature" = "Suhu CPU";
-"CPU frequency" = "Frekuensi CPU";
 "System" = "Sistem";
 "User" = "Pengguna";
 "Idle" = "Tidak berjalan";
@@ -317,22 +327,14 @@
 "GPU utilization" = "Pemanfaatan GPU";
 "Model" = "Model";
 "Status" = "Status";
-"Utilization" = "Pemanfaatan";
-"Renderer utilization" = "Pemanfaatan render";
-"Renderer utilization history" = "Riwayat pemanfaatan render"; // qwen3.8:27b
-"Tiler utilization" = "Pemanfaatan tiler";
-"Tiler utilization history" = "Riwayat pemanfaatan Tiler"; // qwen3.8:27b
 "GPU usage threshold" = "Ambang batas penggunaan GPU"; // gemma4:31b
 "GPU usage is" = "Penggunaan GPU adalah %0"; // translategemma:4b
 "ANE utilization" = "Pemanfaatan ANE"; // qwen3.8:27b
-"ANE utilization history" = "Riwayat pemanfaatan ANE"; // qwen3.8:27b
-"FPS history" = "Riwayat FPS"; // qwen3.8:27b
-"GPU utilization history" = "Riwayat pemanfaatan GPU"; // qwen3.8:27b
+"Memory usage history" = "Riwayat penggunaan memori";
 
 // RAM
 "Memory usage" = "Penggunaan memori";
 "Memory pressure" = "Tekanan memori";
-"Total" = "Total";
 "Used" = "Digunakan";
 "App" = "Aplikasi"; // translategemma:4b
 "Wired" = "Terkunci"; // gemma4:31b
@@ -426,6 +428,8 @@
 "Public IP" = "IP Publik";
 "Local IP" = "IP Lokal";
 "Interface" = "Antarmuka";
+"Up" = "Aktif";
+"Down" = "Nonaktif";
 "Physical address" = "Alamat fisik";
 "Refresh" = "Segarkan";
 "Network interface" = "Antarmuka jaringan";
@@ -437,11 +441,14 @@
 "Reset data usage" = "Atur ulang penggunaan data";
 "VPN mode" = "Mode VPN";
 "Standard" = "Standar"; // translategemma:4b
+"Wi-Fi standard" = "Standar Wi-Fi";
 "Security" = "Keamanan"; // translategemma:4b
 "Channel" = "Saluran"; // translategemma:4b
 "Autodetection" = "Deteksi otomatis"; // translategemma:4b
 "Widget activation threshold" = "Ambang batas aktivasi widget"; // gemma4:31b
 "Internet connection" = "Koneksi internet"; // translategemma:4b
+"Online" = "Daring";
+"Offline" = "Luring";
 "Connectivity host" = "Host konektivitas"; // gemma4:31b
 "Leave empty to disable the check" = "Biarkan kosong untuk menonaktifkan pemeriksaan"; // gemma4:31b
 "Connectivity history" = "Riwayat konektivitas"; // gemma4:31b
@@ -451,6 +458,7 @@
 "Every 24 hours" = "Setiap 24 jam"; // translategemma:4b
 "Last reset" = "Reset terakhir %0 yang lalu"; // gemma4:31b
 "Latency" = "Latensi"; // translategemma:4b
+"Jitter" = "Jitter";
 "Address" = "Alamat"; // translategemma:4b
 "WiFi network" = "Jaringan WiFi"; // translategemma:4b
 "Local IP changed" = "IP lokal telah berubah"; // gemma4:31b
@@ -464,6 +472,7 @@
 "Noise" = "Kebisingan"; // qwen3.8:27b
 "Signal" = "Sinyal"; // qwen3.8:27b
 "Speed" = "Kecepatan"; // qwen3.8:27b
+"Link speed" = "Kecepatan tautan";
 "Network interface changed" = "Antarmuka jaringan berubah"; // qwen3.8:27b
 "WiFi network changed" = "Jaringan WiFi berubah"; // qwen3.8:27b
 "This will be visible in the text widget" = "Ini akan terlihat di widget teks"; // qwen3.8:27b
@@ -510,6 +519,7 @@
 "Bluetooth threshold" = "Ambang Bluetooth"; // qwen3.8:27b
 
 // Clock
+"Clocks" = "Jam";
 "Time zone" = "Zona waktu"; // translategemma:4b
 "Local" = "Lokal"; // translategemma:4b
 "Calendar" = "Kalender"; // translategemma:4b
@@ -560,6 +570,7 @@
 "Identificator" = "Identifikator"; // qwen3.8:27b
 "Plan" = "Rencana"; // qwen3.8:27b
 "Monitoring" = "Pemantauan"; // qwen3.8:27b
+"Modules" = "Modul";
 "Control" = "Kontrol"; // qwen3.8:27b
 "Update" = "Perbarui"; // qwen3.8:27b
 "Sign in" = "Masuk"; // qwen3.8:27b

@@ -4,7 +4,7 @@ import XCTest
 private struct Sample: Equatable {
     let ts: Date
     let value: Int
-
+    
     init(_ seconds: TimeInterval, value: Int = 0) {
         self.ts = Date(timeIntervalSince1970: seconds)
         self.value = value
@@ -15,7 +15,7 @@ private struct Sample: Equatable {
 // It preserves the previous chart's gap and upper-median semantics.
 private struct ReferenceHistory {
     var points: [Sample?]
-
+    
     var statistics: (lastTs: Date, typical: TimeInterval)? {
         var deltas: [TimeInterval] = []
         var previous: Date?
@@ -35,7 +35,7 @@ private struct ReferenceHistory {
         guard let last, deltas.count >= 2 else { return nil }
         return (last, deltas.sorted()[deltas.count / 2])
     }
-
+    
     mutating func append(_ value: Sample) {
         guard !self.points.isEmpty else { return }
         if let stats = self.statistics {
@@ -51,7 +51,7 @@ private struct ReferenceHistory {
         self.points.removeFirst()
         self.points.append(value)
     }
-
+    
     mutating func resize(_ requested: Int) {
         let capacity = max(requested, 2)
         self.points = Array(repeating: nil, count: max(0, capacity - self.points.count)) + Array(self.points.suffix(capacity))
@@ -64,7 +64,7 @@ final class ChartHistoryTests: XCTestCase {
         XCTAssertEqual(history.intervalStatistics?.lastTs, reference.statistics?.lastTs, file: file, line: line)
         XCTAssertEqual(history.intervalStatistics?.typical, reference.statistics?.typical, file: file, line: line)
     }
-
+    
     func testRegularCadenceAndRepeatedRollover() {
         for capacity in [2, 3, 4, 60, 120, 180, 600] {
             var history = ChartHistoryBuffer<Sample>(capacity: capacity, timestamp: { $0.ts })
@@ -77,7 +77,7 @@ final class ChartHistoryTests: XCTestCase {
             }
         }
     }
-
+    
     func testSleepGapPreservesEmptySlotsAndAdaptsToNewCadence() {
         var history = ChartHistoryBuffer<Sample>(capacity: 12, timestamp: { $0.ts })
         var reference = ReferenceHistory(points: Array(repeating: nil, count: 12))
@@ -89,7 +89,7 @@ final class ChartHistoryTests: XCTestCase {
         }
         XCTAssertEqual(history.intervalStatistics?.typical, 3)
     }
-
+    
     func testDuplicateAndBackwardTimestampsDoNotCreateIntervals() {
         var history = ChartHistoryBuffer<Sample>(capacity: 8, timestamp: { $0.ts })
         var reference = ReferenceHistory(points: Array(repeating: nil, count: 8))
@@ -100,7 +100,7 @@ final class ChartHistoryTests: XCTestCase {
             assertEquivalent(history, reference)
         }
     }
-
+    
     func testResizeAndReplacementRebuildIntervals() {
         var history = ChartHistoryBuffer<Sample>(capacity: 8, timestamp: { $0.ts })
         var reference = ReferenceHistory(points: Array(repeating: nil, count: 8))
@@ -124,7 +124,7 @@ final class ChartHistoryTests: XCTestCase {
             assertEquivalent(history, reference)
         }
     }
-
+    
     func testVeryLargeGapIsBoundedBeforeIntegerConversion() {
         var history = ChartHistoryBuffer<Sample>(capacity: 8, timestamp: { $0.ts })
         for second in [0.0, 1, 2, 1e20] { history.append(Sample(second)) }
@@ -132,7 +132,7 @@ final class ChartHistoryTests: XCTestCase {
         XCTAssertEqual(history.orderedValues().last??.ts, Sample(1e20).ts)
         XCTAssertNil(history.intervalStatistics)
     }
-
+    
     func testRandomizedCadenceResizeAndReplaceMatchSpecification() {
         var history = ChartHistoryBuffer<Sample>(capacity: 60, timestamp: { $0.ts })
         var reference = ReferenceHistory(points: Array(repeating: nil, count: 60))
@@ -157,7 +157,7 @@ final class ChartHistoryTests: XCTestCase {
             assertEquivalent(history, reference)
         }
     }
-
+    
     func testAppendReadsOnlyBoundaryTimestamps() {
         var reads = 0
         var history = ChartHistoryBuffer<Sample>(capacity: 600, timestamp: { value in

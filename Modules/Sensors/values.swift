@@ -28,6 +28,23 @@ public enum SensorType: String, Codable {
     case power = "Power"
     case energy = "Energy"
     case fan = "Fans"
+    
+    var remoteCode: String {
+        switch self {
+        case .temperature:
+            return "t"
+        case .voltage:
+            return "v"
+        case .current:
+            return "c"
+        case .power:
+            return "p"
+        case .energy:
+            return "e"
+        case .fan:
+            return "f"
+        }
+    }
 }
 
 public protocol Sensor_p {
@@ -51,7 +68,16 @@ public protocol Sensor_p {
     var formattedPopupValue: String { get }
 }
 
-public class Sensors_List: Codable {
+extension Sensor_p {
+    var previewValue: Double {
+        if let fan = self as? Fan {
+            return Double(fan.percentage)
+        }
+        return self.value
+    }
+}
+
+public class Sensors_List: Codable, RemoteType, HistoryValues {
     private var queue: DispatchQueue = DispatchQueue(label: "eu.exelban.Stats.Sensors.SynchronizedArray", attributes: .concurrent)
     
     private var list: [Sensor_p] = []
@@ -79,7 +105,7 @@ public class Sensors_List: Codable {
     public init() {}
     
     public func encode(to encoder: Encoder) throws {
-        let wrappers = sensors.map { Sensor_w($0) }
+        let wrappers = self.sensors.map { Sensor_w($0) }
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(wrappers, forKey: .sensors)
     }
@@ -88,6 +114,37 @@ public class Sensors_List: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let wrappers = try container.decode([Sensor_w].self, forKey: .sensors)
         self.sensors = wrappers.map { $0.sensor }
+    }
+    
+    var previewSensors: [Sensor_p] {
+        let unknown = Store.shared.bool(key: "Sensors_unknown", defaultValue: false)
+        return self.sensors.filter { $0.value.isFinite && (unknown || $0.group != .unknown) }
+    }
+    
+    public var historyValues: [String: Double] {
+        var values: [String: Double] = [:]
+        for sensor in self.previewSensors {
+            values[sensor.key] = sensor.previewValue / 100
+        }
+        return values
+    }
+    
+    public func remote() -> String? {
+        let readings = self.sensors.filter { $0.group != .unknown && $0.value.isFinite }
+        var string = "\(readings.count)"
+        for sensor in readings {
+            let key = self.escapeRemoteField(sensor.key)
+            string += ",\(key),,\(sensor.type.remoteCode),\(sensor.value)"
+        }
+        string += "$"
+        return string
+    }
+    
+    private func escapeRemoteField(_ value: String) -> String {
+        guard value.utf8.contains(where: { $0 == 0x25 || $0 == 0x2C || $0 == 0x24 }) else { return value }
+        return value.replacingOccurrences(of: "%", with: "%25")
+            .replacingOccurrences(of: ",", with: "%2C")
+            .replacingOccurrences(of: "$", with: "%24")
     }
 }
 
@@ -118,7 +175,7 @@ public struct Sensor_w: Codable {
     
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        switch sensor {
+        switch self.sensor {
         case let payload as Sensor:
             try container.encode(Typ.sensor, forKey: .base)
             try container.encode(payload, forKey: .payload)
@@ -178,46 +235,46 @@ public struct Sensor: Sensor_p, Codable {
     public var formattedValue: String {
         switch self.type {
         case .temperature:
-            return temperature(value)
+            return temperature(self.value)
         case .voltage:
-            let val = value >= 100 ? "\(Int(value))" : String(format: "%.3f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 100 ? "\(Int(self.value))" : String(format: "%.3f", self.value)
+            return "\(val)\(self.unit)"
         case .power, .energy:
-            let val = value >= 100 ? "\(Int(value))" : String(format: "%.2f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 100 ? "\(Int(self.value))" : String(format: "%.2f", self.value)
+            return "\(val)\(self.unit)"
         case .current:
-            let val = value >= 100 ? "\(Int(value))" : String(format: "%.2f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 100 ? "\(Int(self.value))" : String(format: "%.2f", self.value)
+            return "\(val)\(self.unit)"
         case .fan:
-            return "\(Int(value)) \(unit)"
+            return "\(Int(self.value)) \(self.unit)"
         }
     }
     public var formattedPopupValue: String {
         switch self.type {
         case .temperature:
-            return temperature(value, fractionDigits: 1)
+            return temperature(self.value, fractionDigits: 1)
         case .voltage:
-            let val = value >= 100 ? "\(Int(value))" : String(format: "%.3f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 100 ? "\(Int(self.value))" : String(format: "%.3f", self.value)
+            return "\(val)\(self.unit)"
         case .power, .energy:
-            let val = value >= 100 ? "\(Int(value))" : String(format: "%.2f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 100 ? "\(Int(self.value))" : String(format: "%.2f", self.value)
+            return "\(val)\(self.unit)"
         case .current:
-            let val = value >= 100 ? "\(Int(value))" : String(format: "%.2f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 100 ? "\(Int(self.value))" : String(format: "%.2f", self.value)
+            return "\(val)\(self.unit)"
         case .fan:
-            return "\(Int(value)) \(unit)"
+            return "\(Int(self.value)) \(self.unit)"
         }
     }
     public var formattedMiniValue: String {
         switch self.type {
         case .temperature:
-            return temperature(value).replacingOccurrences(of: "C", with: "").replacingOccurrences(of: "F", with: "")
+            return temperature(self.value).replacingOccurrences(of: "C", with: "").replacingOccurrences(of: "F", with: "")
         case .voltage, .power, .energy, .current:
-            let val = value >= 9.95 ? "\(Int(round(value)))" : String(format: "%.1f", value)
-            return "\(val)\(unit)"
+            let val = self.value >= 9.95 ? "\(Int(round(self.value)))" : String(format: "%.1f", self.value)
+            return "\(val)\(self.unit)"
         case .fan:
-            return "\(Int(value))"
+            return "\(Int(self.value))"
         }
     }
     public var localValue: Double {
