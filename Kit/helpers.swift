@@ -739,7 +739,7 @@ public struct TopProcess: Codable, Process_p {
     }
 }
 
-public func fetchIOService(_ name: String) -> [NSDictionary]? {
+public func fetchIOService(_ name: String, properties keys: [String]? = nil) -> [NSDictionary]? {
     var iterator: io_iterator_t = io_iterator_t()
     var obj: io_registry_entry_t = 1
     var list: [NSDictionary] = []
@@ -752,7 +752,7 @@ public func fetchIOService(_ name: String) -> [NSDictionary]? {
     
     while obj != 0 {
         obj = IOIteratorNext(iterator)
-        if let props = getIOProperties(obj) {
+        if let props = getIOProperties(obj, keys: keys) {
             list.append(props)
         }
         IOObjectRelease(obj)
@@ -762,7 +762,16 @@ public func fetchIOService(_ name: String) -> [NSDictionary]? {
     return list.isEmpty ? nil : list
 }
 
-public func getIOProperties(_ entry: io_registry_entry_t) -> NSDictionary? {
+// Copying every property of a large entry such as a GPU is slow. With keys only these properties are read.
+public func getIOProperties(_ entry: io_registry_entry_t, keys: [String]? = nil) -> NSDictionary? {
+    if let keys {
+        var selected: [String: Any] = [:]
+        for key in keys {
+            selected[key] = IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+        }
+        return selected.isEmpty ? nil : selected as NSDictionary
+    }
+    
     var properties: Unmanaged<CFMutableDictionary>? = nil
     
     if IORegistryEntryCreateCFProperties(entry, &properties, kCFAllocatorDefault, 0) != kIOReturnSuccess {

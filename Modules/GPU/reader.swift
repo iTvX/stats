@@ -100,7 +100,10 @@ internal class InfoReader: Reader<GPUs> {
     }
     
     public override func read() {
-        guard let accelerators = fetchIOService(kIOAcceleratorClassName) else {
+        // every property used below must be listed here
+        guard let accelerators = fetchIOService(kIOAcceleratorClassName, properties: [
+            "IOClass", "IOPCIMatch", "IOPCIPrimaryMatch", "PerformanceStatistics", "AGCInfo", "Removable"
+        ]) else {
             return
         }
         var devices = self.devices
