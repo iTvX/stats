@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A103AA020000000000000001 /* MiniValuePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA020000000000000002 /* MiniValuePresentation.swift */; };
 		A103AA030000000000000001 /* ChartHistoryBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA030000000000000002 /* ChartHistoryBuffer.swift */; };
 		A103AA0C0000000000000001 /* libIOReport.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5C1E45552D11D66200525864 /* libIOReport.tbd */; };
 		A103AA0B0000000000000001 /* EnergySampler.h in Headers */ = {isa = PBXBuildFile; fileRef = A103AA0B0000000000000002 /* EnergySampler.h */; settings = {ATTRIBUTES = (Private, ); }; };
@@ -546,6 +547,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A103AA020000000000000002 /* MiniValuePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniValuePresentation.swift; sourceTree = "<group>"; };
 		A103AA030000000000000002 /* ChartHistoryBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartHistoryBuffer.swift; sourceTree = "<group>"; };
 		A103AA0B0000000000000002 /* EnergySampler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EnergySampler.h; sourceTree = "<group>"; };
 		A103AA0A0000000000000002 /* EnergySampler.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EnergySampler.m; sourceTree = "<group>"; };
@@ -1142,6 +1144,7 @@
 			isa = PBXGroup;
 			children = (
 				9A2847592666AA2700EC1F6D /* Mini.swift */,
+				A103AA020000000000000002 /* MiniValuePresentation.swift */,
 				9A2847582666AA2700EC1F6D /* Label.swift */,
 				9A28475D2666AA2700EC1F6D /* BarChart.swift */,
 				9A2847552666AA2700EC1F6D /* LineChart.swift */,
@@ -2315,6 +2318,7 @@
 				9A28480B2666AB3000EC1F6D /* Charts.swift in Sources */,
 				A103AA030000000000000001 /* ChartHistoryBuffer.swift in Sources */,
 				9A2847632666AA2700EC1F6D /* Mini.swift in Sources */,
+				A103AA020000000000000001 /* MiniValuePresentation.swift in Sources */,
 				5E828A003074086000DB0CA0 /* Icon.swift in Sources */,
 				5CF2210D2B1E7EAF006C583F /* notifications.swift in Sources */,
 				9A6EEBBE2685259500897371 /* Logger.swift in Sources */,
