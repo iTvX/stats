@@ -175,6 +175,33 @@ internal class CapacityReader: Reader<Disks> {
 }
 
 internal class ActivityReader: Reader<Disks> {
+    // Keeps the storage drivers of a cached volume retained.
+    private final class Drivers {
+        let list: [UInt64: io_registry_entry_t]
+        
+        init(_ list: [UInt64: io_registry_entry_t] = [:]) {
+            self.list = list
+        }
+        
+        deinit {
+            self.list.values.forEach { IOObjectRelease($0) }
+        }
+    }
+    
+    private struct Volumes {
+        var list: [(info: drive, drivers: Drivers)] = []
+        // False when a lookup failed that may work on the next read.
+        var isComplete: Bool = true
+        var mounts: [String] = []
+        var removableState: Bool = false
+        var loadedAt: TimeInterval = 0
+    }
+    
+    // Finding the volumes and their drivers is much slower than reading the counters. It is repeated when
+    // something is mounted, unmounted or renamed, and after this time to pick up changed volume details.
+    private static let volumesLifetime: TimeInterval = 30
+    private var volumes: Volumes?
+    
     private var list: Disks = Disks()
     private let readLock = NSLock()
     private var samples: [UInt64: (read: UInt64?, write: UInt64?, time: UInt64)] = [:]
@@ -202,16 +229,14 @@ internal class ActivityReader: Reader<Disks> {
         self.readLock.lock()
         defer { self.readLock.unlock() }
         self.samples.removeAll()
+        self.volumes = nil
     }
     
     public override func read() {
         self.readLock.lock()
         defer { self.readLock.unlock() }
         
-        let keys: [URLResourceKey] = [.volumeNameKey]
-        let removableState = Store.shared.bool(key: "Disk_removable", defaultValue: false)
-        guard let paths = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys),
-              let session = DASessionCreate(kCFAllocatorDefault) else {
+        guard let volumes = self.currentVolumes() else {
             self.samples.removeAll()
             
             let list = Disks()
@@ -228,32 +253,86 @@ internal class ActivityReader: Reader<Disks> {
         
         let list = Disks()
         var values: [UInt64: stats] = [:]
-        for url in paths {
-            if url.pathComponents.count == 1 || (url.pathComponents.count > 1 && url.pathComponents[1] == "Volumes") {
-                guard let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL) else {
-                    if var d = self.list.first(where: { $0.path == url }), !d.removable || removableState {
-                        d.activity = stats()
-                        list.append(d)
-                    }
-                    continue
-                }
-                guard var d = driveDetails(disk, removableState: removableState) else { continue }
-                defer { list.append(d) }
-                
-                let media = DADiskCopyIOMedia(disk)
-                guard media != 0 else { continue }
-                defer { IOObjectRelease(media) }
-                guard let drivers = getDeviceIODrivers(media) else { continue }
-                defer { drivers.values.forEach { IOObjectRelease($0) } }
-                
-                d.activity = ActivityReader.volumeActivity(drivers, values: &values, sample: self.driverActivity)
-            }
+        for volume in volumes {
+            var d = volume.info
+            d.activity = ActivityReader.volumeActivity(volume.drivers.list, values: &values, sample: self.driverActivity)
+            list.append(d)
         }
         
         list.sort()
         self.samples = self.samples.filter { values[$0.key] != nil }
         self.list = list
         self.callback(list)
+    }
+    
+    private func currentVolumes() -> [(info: drive, drivers: Drivers)]? {
+        let removableState = Store.shared.bool(key: "Disk_removable", defaultValue: false)
+        let now = ProcessInfo.processInfo.systemUptime
+        let mounts = ActivityReader.mounts()
+        
+        if let volumes = self.volumes, !mounts.isEmpty, volumes.mounts == mounts, volumes.removableState == removableState,
+           now - volumes.loadedAt < ActivityReader.volumesLifetime {
+            return volumes.list
+        }
+        
+        self.volumes = nil
+        guard var volumes = self.findVolumes(removableState: removableState) else { return nil }
+        if volumes.isComplete {
+            volumes.mounts = mounts
+            volumes.removableState = removableState
+            volumes.loadedAt = now
+            self.volumes = volumes
+        }
+        return volumes.list
+    }
+    
+    // Reads the mount table without waiting for network volumes.
+    private static func mounts() -> [String] {
+        let count = getfsstat(nil, 0, MNT_NOWAIT)
+        guard count > 0 else { return [] }
+        
+        // A few more entries than now, something may be mounted in between.
+        var table = Array(repeating: statfs(), count: Int(count) + 8)
+        let loaded = getfsstat(&table, Int32(table.count * MemoryLayout<statfs>.stride), MNT_NOWAIT)
+        return table.prefix(max(0, Int(loaded))).map { mount in
+            var mount = mount
+            let path = withUnsafeBytes(of: &mount.f_mntonname) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) ?? "" }
+            return "\(mount.f_fsid.val.0):\(mount.f_fsid.val.1):\(path)"
+        }
+    }
+    
+    private func findVolumes(removableState: Bool) -> Volumes? {
+        guard let paths = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeNameKey]),
+              let session = DASessionCreate(kCFAllocatorDefault) else { return nil }
+        
+        var volumes = Volumes()
+        for url in paths {
+            if url.pathComponents.count == 1 || (url.pathComponents.count > 1 && url.pathComponents[1] == "Volumes") {
+                guard let disk = DADiskCreateFromVolumePath(kCFAllocatorDefault, session, url as CFURL) else {
+                    volumes.isComplete = false
+                    if let d = self.list.first(where: { $0.path == url }), !d.removable || removableState {
+                        volumes.list.append((d, Drivers()))
+                    }
+                    continue
+                }
+                guard let d = driveDetails(disk, removableState: removableState) else { continue }
+                
+                // Network volumes have no media.
+                let media = DADiskCopyIOMedia(disk)
+                guard media != 0 else {
+                    volumes.list.append((d, Drivers()))
+                    continue
+                }
+                defer { IOObjectRelease(media) }
+                
+                let drivers = getDeviceIODrivers(media)
+                if drivers == nil {
+                    volumes.isComplete = false
+                }
+                volumes.list.append((d, Drivers(drivers ?? [:])))
+            }
+        }
+        return volumes
     }
     
     private func driverActivity(_ id: UInt64, _ driver: io_registry_entry_t) -> stats {
