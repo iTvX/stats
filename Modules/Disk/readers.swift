@@ -51,6 +51,10 @@ internal class CapacityReader: Reader<Disks> {
     
     private var purgableSpace: [URL: (Date, Int64)] = [:]
     
+    public override func setup() {
+        self.defaultInterval = 10
+    }
+    
     public override func read() {
         self.readLock.lock()
         defer { self.readLock.unlock() }
