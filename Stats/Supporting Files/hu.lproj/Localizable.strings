@@ -512,6 +512,7 @@
 "Hide additional information when full" = "További információk elrejtése, ha teljesen fel van töltve";
 "Percentage inside the icon" = "Százalék megjelenítése az ikonban";
 "Charger state inside the battery" = "Töltési állapot az akkumulátoron belül"; // gemma4:31b
+"Solid icon" = "Kitöltött ikon";
 "Max capacity" = "Maximális kapacitás"; // gemma4:31b
 "Designed capacity" = "Tervezett kapacitás"; // gemma4:31b
 "On hold" = "Várakozásban"; // gemma4:31b

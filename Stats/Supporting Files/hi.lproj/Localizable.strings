@@ -512,6 +512,7 @@
 "Hide additional information when full" = "पूर्ण होने पर अतिरिक्त जानकारी छिपाएं";
 "Percentage inside the icon" = "आइकन के अंदर प्रतिशत";
 "Charger state inside the battery" = "बैटरी के अंदर चार्जर की स्थिति"; // translategemma:4b
+"Solid icon" = "ठोस आइकन";
 "Max capacity" = "अधिकतम क्षमता"; // gemma4:31b
 "Designed capacity" = "डिज़ाइन की गई क्षमता"; // gemma4:31b
 "On hold" = "रोका गया"; // gemma4:31b

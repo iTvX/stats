@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Sakrij dodatne podatke kad je napunjena";
 "Percentage inside the icon" = "Postotak unutar ikone"; // translategemma:4b
 "Charger state inside the battery" = "Stanje punjenja unutar baterije"; // translategemma:4b
+"Solid icon" = "Ispunjena ikona";
 "Max capacity" = "Maksimalni kapacitet"; // gemma4:31b
 "Designed capacity" = "Projektirani kapacitet"; // gemma4:31b
 "On hold" = "Na čekanju"; // gemma4:31b

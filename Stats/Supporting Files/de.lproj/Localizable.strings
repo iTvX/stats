@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Zusätzliche Informationen bei voller Ladung ausblenden";
 "Percentage inside the icon" = "Prozentanzeige im Symbol";
 "Charger state inside the battery" = "Ladegerätestatus im Batteriesymbol";
+"Solid icon" = "Ausgefülltes Symbol";
 "Max capacity" = "Maximale Kapazität"; // gemma4:31b
 "Designed capacity" = "Designkapazität"; // gemma4:31b
 "On hold" = "In Wartestellung"; // gemma4:31b

@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Απόκρυψη επιπρόσθετων πληροφοριών όταν γεμίσει";
 "Percentage inside the icon" = "Ποσοστό μέσα στο εικονίδιο";
 "Charger state inside the battery" = "Κατάσταση φόρτισης εντός της μπαταρίας"; // gemma4:31b
+"Solid icon" = "Συμπαγές εικονίδιο";
 "Max capacity" = "Μέγιστη χωρητικότητα"; // gemma4:31b
 "Designed capacity" = "Σχεδιασμένη χωρητικότητα"; // gemma4:31b
 "On hold" = "Σε αναμονή"; // gemma4:31b

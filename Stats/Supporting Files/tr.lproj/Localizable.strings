@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Pil tamamen dolduğunda ek bilgileri gizle";
 "Percentage inside the icon" = "Yüzdeyi simgenin içinde göster";
 "Charger state inside the battery" = "Şarj durumunu pil simgesinin içinde göster";
+"Solid icon" = "Dolu simge";
 "Max capacity" = "Maksimum kapasite"; // gemma4:31b
 "Designed capacity" = "Tasarım kapasitesi"; // gemma4:31b
 "On hold" = "Beklemede"; // gemma4:31b
