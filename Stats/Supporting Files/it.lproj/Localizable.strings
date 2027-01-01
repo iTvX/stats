@@ -90,6 +90,7 @@
 "Uninstall" = "Disinstalla"; // gemma4:31b
 "Uninstalling…" = "Disinstallazione in corso…";
 "Could not confirm automatic fan control" = "Impossibile verificare che il controllo delle ventole sia automatico";
+"Reopen Stats to retry the fan helper update." = "Riapri Stats per riprovare ad aggiornare l’assistente delle ventole.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Le ventole potrebbero essere ancora in modalità manuale. Vuoi rimuovere comunque l’estensione per le ventole?";
 "Could not uninstall fan helper" = "Impossibile disinstallare l’estensione per le ventole";
 "1 sec" = "1 secondo"; // translategemma:4b
@@ -252,6 +253,11 @@
 "Custom..." = "Personalizzato...";
 "Icon widget" = "Widget icona";
 "Animate icon" = "Anima l'icona";
+"Date widget" = "Data";
+"Weekday" = "Giorno della settimana";
+"Hidden" = "Nascosto";
+"Above" = "Sopra";
+"Below" = "Sotto";
 
 // Module Kit
 "Open module settings" = "Apri impostazioni modulo";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Elimina l'orologio selezionato"; // translategemma:4b
 "Help with datetime format" = "Aiuto per il formato data e ora"; // gemma4:31b
 "Sync with NTP server" = "Sincronizzazione con il server NTP"; // gemma4:31b
+"Clock to show" = "Orologio da visualizzare";
 "Previous month" = "Mese precedente"; // gemma4:31b
 "Next month" = "Prossimo mese"; // gemma4:31b
 

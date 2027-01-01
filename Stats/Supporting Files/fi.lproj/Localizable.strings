@@ -90,6 +90,7 @@
 "Uninstall" = "Poista asennus"; // translategemma:4b
 "Uninstalling…" = "Poistetaan asennusta…";
 "Could not confirm automatic fan control" = "Tuulettimien automaattista ohjausta ei voitu vahvistaa";
+"Reopen Stats to retry the fan helper update." = "Avaa Stats uudelleen, jotta tuuletinavustajan päivitystä yritetään uudelleen.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Tuulettimet saattavat edelleen olla käsiohjauksessa. Poistetaanko tuuletinavustaja silti?";
 "Could not uninstall fan helper" = "Tuuletinavustajaa ei voitu poistaa";
 "1 sec" = "1 sek"; // gemma4:31b
@@ -252,6 +253,11 @@
 "Custom..." = "Mukautettu...";
 "Icon widget" = "Kuvakewidget";
 "Animate icon" = "Animoi kuvake";
+"Date widget" = "Päivämäärä";
+"Weekday" = "Viikonpäivä";
+"Hidden" = "Piilotettu";
+"Above" = "Yläpuolella";
+"Below" = "Alapuolella";
 
 // Module Kit
 "Open module settings" = "Avaa moduulin asetukset";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Poista valittu kello"; // gemma4:31b
 "Help with datetime format" = "Ohje päivämäärän ja kellonajan muotoiluun"; // gemma4:31b
 "Sync with NTP server" = "Synkronointi NTP-palvelimen kanssa"; // gemma4:31b
+"Clock to show" = "Näytettävä kello";
 "Previous month" = "Edellinen kuukausi"; // gemma4:31b
 "Next month" = "Seuraava kuukausi"; // gemma4:31b
 

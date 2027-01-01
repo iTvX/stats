@@ -90,6 +90,7 @@
 "Uninstall" = "Выдаліць";
 "Uninstalling…" = "Выдаленне…";
 "Could not confirm automatic fan control" = "Не ўдалося пацвердзіць аўтаматычнае кіраванне вентылятарамі";
+"Reopen Stats to retry the fan helper update." = "Зноў адкрыйце Stats, каб паўтарыць спробу абнаўлення памочніка кіравання вентылятарамі.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Вентылятары могуць заставацца ў ручным рэжыме. Усё роўна выдаліць памочнік вентылятараў?";
 "Could not uninstall fan helper" = "Не ўдалося выдаліць памочнік вентылятараў";
 "1 sec" = "1 с";
@@ -252,6 +253,11 @@
 "Custom..." = "Свой...";
 "Icon widget" = "Значок";
 "Animate icon" = "Аніміраваць значок";
+"Date widget" = "Дата";
+"Weekday" = "Дзень тыдня";
+"Hidden" = "Схаваны";
+"Above" = "Зверху";
+"Below" = "Знізу";
 
 // Module Kit
 "Open module settings" = "Адкрыць налады модуля";
@@ -301,25 +307,25 @@
 "CPU usage threshold" = "Парог нагрузкі на працэсар";
 "Efficiency cores" = "Энергаэфектыўныя ядры";
 "Performance cores" = "Высокапрадукцыйныя ядры";
-"Super cores" = "Суперядры";
+"Super cores" = "Супер'ядры";
 "System color" = "Колер сістэмы";
 "User color" = "Колер карыстальніка";
 "Idle color" = "Колер прастою";
 "Cluster grouping" = "Групаванне па кластарах";
 "Efficiency cores color" = "Колер энергаэфектыўных ядзер";
 "Performance cores color" = "Колер высокапрадукцыйных ядзер";
-"Super cores color" = "Колер суперядзер";
+"Super cores color" = "Колер супер'ядзер";
 "Total load" = "Агульная нагрузка";
 "System load" = "Нагрузка сістэмы";
 "User load" = "Нагрузка карыстальніка";
 "Efficiency cores load" = "Нагрузка энергаэфектыўных ядзер";
 "Performance cores load" = "Нагрузка высокапрадукцыйных ядзер";
-"Super cores load" = "Нагрузка суперядзер";
+"Super cores load" = "Нагрузка супер'ядзер";
 "All cores" = "Усе ядры";
 "Load per core" = "Нагрузка па ядрах";
 "Efficiency core" = "Энергаэфектыўнае ядро";
 "Performance core" = "Высокапрадукцыйнае ядро";
-"Super core" = "Суперядро";
+"Super core" = "супер'ядро";
 
 // GPU
 "GPU to show" = "Актыўны графічны працэсар";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Выдаліць выбраны гадзіннік";
 "Help with datetime format" = "Даведка па фармаце даты і часу";
 "Sync with NTP server" = "Сінхранізаваць з серверам NTP";
+"Clock to show" = "Актыўны гадзіннік";
 "Previous month" = "Папярэдні месяц";
 "Next month" = "Наступны месяц";
 

@@ -90,6 +90,7 @@
 "Uninstall" = "Деинсталиране"; // translategemma:4b
 "Uninstalling…" = "Деинсталиране…";
 "Could not confirm automatic fan control" = "Не може да се потвърди автоматичното управление на вентилаторите";
+"Reopen Stats to retry the fan helper update." = "Отворете отново Stats, за да опитате пак да обновите помощника за вентилаторите.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Възможно е вентилаторите все още да са в ръчен режим. Да се премахне ли въпреки това помощникът за вентилатора?";
 "Could not uninstall fan helper" = "Помощникът за вентилатора не можа да бъде деинсталиран";
 "1 sec" = "1 сек"; // gemma4:31b
@@ -252,6 +253,11 @@
 "Custom..." = "Персонализирано...";
 "Icon widget" = "Уиджет с икона";
 "Animate icon" = "Анимиране на иконата";
+"Date widget" = "Дата";
+"Weekday" = "Ден от седмицата";
+"Hidden" = "Скрит";
+"Above" = "Отгоре";
+"Below" = "Отдолу";
 
 // Module Kit
 "Open module settings" = "Отваряне на настройките на модула";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Изтрий избрания часовник"; // gemma4:31b
 "Help with datetime format" = "Помощ за формата на дата и час"; // gemma4:31b
 "Sync with NTP server" = "Синхронизиране с NTP сървър"; // translategemma:4b
+"Clock to show" = "Часовник за показване";
 "Previous month" = "Предишен месец"; // gemma4:31b
 "Next month" = "Следващият месец"; // gemma4:31b
 

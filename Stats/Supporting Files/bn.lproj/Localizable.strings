@@ -90,6 +90,7 @@
 "Uninstall" = "আনইনস্টল করুন";
 "Uninstalling…" = "আনইনস্টল করা হচ্ছে…";
 "Could not confirm automatic fan control" = "ফ্যানের নিয়ন্ত্রণ স্বয়ংক্রিয় কি না তা নিশ্চিত করা যায়নি";
+"Reopen Stats to retry the fan helper update." = "ফ্যান সহায়ক আপডেট করার জন্য আবার চেষ্টা করতে Stats আবার খুলুন।";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "ফ্যানগুলো এখনও ম্যানুয়াল মোডে থাকতে পারে। তবুও কি ফ্যান হেল্পারটি সরিয়ে ফেলবেন?";
 "Could not uninstall fan helper" = "ফ্যান হেল্পারটি আনইনস্টল করা যায়নি";
 "1 sec" = "1 সেকেন্ড";
@@ -252,6 +253,11 @@
 "Custom..." = "কাস্টম...";
 "Icon widget" = "আইকন উইজেট";
 "Animate icon" = "আইকনের অ্যানিমেশন দেখান";
+"Date widget" = "তারিখ";
+"Weekday" = "সপ্তাহের দিন";
+"Hidden" = "লুকানো";
+"Above" = "উপরে";
+"Below" = "নিচে";
 
 // Module Kit
 "Open module settings" = "মডিউল সেটিংস খুলুন";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "নির্বাচিত ঘড়ি মুছুন";
 "Help with datetime format" = "তারিখ ও সময়ের বিন্যাসে সাহায্য";
 "Sync with NTP server" = "NTP সার্ভারের সাথে সিঙ্ক্রোনাইজ করুন";
+"Clock to show" = "দেখানোর জন্য ঘড়ি";
 "Previous month" = "গত মাস"; // qwen3.8:27b
 "Next month" = "পরবর্তী মাস"; // qwen3.8:27b
 

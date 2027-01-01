@@ -90,6 +90,7 @@
 "Uninstall" = "Deinstalleren"; // gemma4:31b
 "Uninstalling…" = "Bezig met verwijderen…";
 "Could not confirm automatic fan control" = "Kan niet bevestigen dat de ventilatoren automatisch worden geregeld";
+"Reopen Stats to retry the fan helper update." = "Open Stats opnieuw om nogmaals te proberen de ventilatorhulp bij te werken.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "De ventilatoren staan mogelijk nog in de handmatige modus. Wil je de ventilator-helper toch verwijderen?";
 "Could not uninstall fan helper" = "Kan de ventilator-helper niet verwijderen";
 "1 sec" = "1 seconde"; // translategemma:4b
@@ -252,6 +253,11 @@
 "Custom..." = "Aangepast...";
 "Icon widget" = "Icoonwidget";
 "Animate icon" = "Icoon animeren";
+"Date widget" = "Datum";
+"Weekday" = "Weekdag";
+"Hidden" = "Verborgen";
+"Above" = "Boven";
+"Below" = "Onder";
 
 // Module Kit
 "Open module settings" = "Open module-instellingen";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Verwijder de geselecteerde klok"; // translategemma:4b
 "Help with datetime format" = "Hulp bij het formatteren van datums en tijden"; // translategemma:4b
 "Sync with NTP server" = "Synchroniseer met de NTP-server"; // translategemma:4b
+"Clock to show" = "Klok om weer te geven";
 "Previous month" = "Vorige maand"; // qwen3.8:27b
 "Next month" = "Volgende maand"; // qwen3.8:27b
 
