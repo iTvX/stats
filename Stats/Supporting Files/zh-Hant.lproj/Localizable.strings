@@ -512,6 +512,7 @@
 "Hide additional information when full" = "電池充飽後隱藏其他資訊";
 "Percentage inside the icon" = "在圖示內顯示百分比";
 "Charger state inside the battery" = "在電池圖示中顯示充電狀態";
+"Solid icon" = "實心圖示";
 "Max capacity" = "最大容量"; // gemma4:31b
 "Designed capacity" = "設計容量"; // gemma4:31b
 "On hold" = "暫停"; // gemma4:31b

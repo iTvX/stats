@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Ocultar informações adicionais quando estiver carregada";
 "Percentage inside the icon" = "Percentagem dentro do ícone";
 "Charger state inside the battery" = "Estado de carga no interior da bateria"; // gemma4:31b
+"Solid icon" = "Ícone sólido";
 "Max capacity" = "Capacidade máxima"; // gemma4:31b
 "Designed capacity" = "Capacidade de projeto"; // gemma4:31b
 "On hold" = "Em espera"; // gemma4:31b

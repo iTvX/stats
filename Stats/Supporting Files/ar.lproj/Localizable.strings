@@ -512,6 +512,7 @@
 "Hide additional information when full" = "إخفاء المعلومات الإضافية عندما تكون ممتلئة";
 "Percentage inside the icon" = "النسبة المئوية داخل الرمز";
 "Charger state inside the battery" = "حالة الشحن داخل البطارية"; // gemma4:31b
+"Solid icon" = "أيقونة ممتلئة";
 "Max capacity" = "السعة القصوى"; // gemma4:31b
 "Designed capacity" = "السعة التصميمية"; // gemma4:31b
 "On hold" = "في الانتظار"; // gemma4:31b

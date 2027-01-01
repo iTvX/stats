@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Приховати додаткову інформацію, якщо акумулятор заряджений";
 "Percentage inside the icon" = "Відсоток всередині іконки";
 "Charger state inside the battery" = "Стан зарядки всередині акумулятора";
+"Solid icon" = "Суцільний значок";
 "Max capacity" = "Максимальна ємність"; // qwen3.8:27b
 "Designed capacity" = "Проектна ємність"; // qwen3.8:27b
 "On hold" = "На паузі"; // qwen3.8:27b

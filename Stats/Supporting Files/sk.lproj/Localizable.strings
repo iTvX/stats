@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Skryť ďalšie informácie, keď je plne nabitá";
 "Percentage inside the icon" = "Percentá vo vnútri ikony";
 "Charger state inside the battery" = "Stav nabíjačky vo vnútri batérie"; // translategemma:4b
+"Solid icon" = "Plná ikona";
 "Max capacity" = "Maximálna kapacita"; // qwen3.8:27b
 "Designed capacity" = "Zaprojektovaná kapacita"; // qwen3.8:27b
 "On hold" = "Pozastavené"; // qwen3.8:27b

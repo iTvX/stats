@@ -512,6 +512,7 @@
 "Hide additional information when full" = "완전 충전 시 추가 정보 숨기기";
 "Percentage inside the icon" = "아이콘 속에 백분율";
 "Charger state inside the battery" = "배터리 내부의 충전 상태"; // gemma4:31b
+"Solid icon" = "채워진 아이콘";
 "Max capacity" = "최대 용량"; // gemma4:31b
 "Designed capacity" = "설계 용량"; // gemma4:31b
 "On hold" = "대기 중"; // gemma4:31b

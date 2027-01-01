@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Skjul ekstra information når fulladet";
 "Percentage inside the icon" = "Prosent inne i ikonet";
 "Charger state inside the battery" = "Ladestatus inne i batteriet"; // gemma4:31b
+"Solid icon" = "Fylt ikon";
 "Max capacity" = "Maksimal kapasitet"; // gemma4:31b
 "Designed capacity" = "Designet kapasitet"; // gemma4:31b
 "On hold" = "Satt på vent"; // gemma4:31b

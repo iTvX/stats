@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Verberg aanvullende informatie wanneer batterij vol is";
 "Percentage inside the icon" = "Percentage binnen het icoon"; // translategemma:4b
 "Charger state inside the battery" = "Status van de oplaadunit binnenin de batterij"; // translategemma:4b
+"Solid icon" = "Gevuld symbool";
 "Max capacity" = "Maximale capaciteit"; // qwen3.8:27b
 "Designed capacity" = "Ontworpen capaciteit"; // qwen3.8:27b
 "On hold" = "In afwachting"; // qwen3.8:27b

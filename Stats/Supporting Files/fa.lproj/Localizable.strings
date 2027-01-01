@@ -512,6 +512,7 @@
 "Hide additional information when full" = "پنهان کردن اطلاعات اضافه موقع شارژ کامل";
 "Percentage inside the icon" = "درصد داخل آیکون";
 "Charger state inside the battery" = "وضعیت شارژ در داخل باتری"; // translategemma:4b
+"Solid icon" = "نماد توپر";
 "Max capacity" = "حداکثر ظرفیت"; // gemma4:31b
 "Designed capacity" = "ظرفیت طراحی شده"; // gemma4:31b
 "On hold" = "در انتظار"; // gemma4:31b

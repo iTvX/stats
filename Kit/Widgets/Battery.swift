@@ -19,6 +19,7 @@ public class BatteryWidget: WidgetWrapper {
     private var colorState: Bool = false
     private var hideAdditionalWhenFull: Bool = true
     private var xlSizeState: Bool = false
+    private var solidState: Bool = false
     private var chargerIconInside: Bool = true
     
     private var _percentage: Double? = nil
@@ -26,6 +27,7 @@ public class BatteryWidget: WidgetWrapper {
     private var _charging: Bool = false
     private var _ACStatus: Bool = false
     private var _optimizedCharging: Bool = false
+    private var _lowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
     
     public init(title: String, preview: Bool = false) {
         let widgetTitle: String = title
@@ -47,6 +49,9 @@ public class BatteryWidget: WidgetWrapper {
             self.hideAdditionalWhenFull = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_hideAdditionalWhenFull", defaultValue: self.hideAdditionalWhenFull)
             self.xlSizeState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_xlSize", defaultValue: self.xlSizeState)
             self.chargerIconInside = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_chargerInside", defaultValue: self.chargerIconInside)
+            self.solidState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_solid", defaultValue: self.solidState)
+            
+            NotificationCenter.default.addObserver(self, selector: #selector(self.powerStateChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
         }
         
         if preview {
@@ -59,6 +64,10 @@ public class BatteryWidget: WidgetWrapper {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
     
     public override func draw(_ dirtyRect: NSRect) {
@@ -145,6 +154,15 @@ public class BatteryWidget: WidgetWrapper {
             )
             width += 6
             x += 6 + Constants.Widget.spacing
+        }
+        
+        if self.solidState {
+            if x != 0 {
+                width += Constants.Widget.spacing
+                x += Constants.Widget.spacing
+            }
+            self.setWidth(width + self.drawSolidBattery(ctx: ctx, x: x))
+            return
         }
         
         let borderWidth: CGFloat = 1
@@ -262,6 +280,102 @@ public class BatteryWidget: WidgetWrapper {
         }
         
         self.setWidth(width)
+    }
+    
+    // a filled body without the outer frame, the text and the charger state are cut out of it
+    private func drawSolidBattery(ctx: CGContext, x: CGFloat) -> CGFloat {
+        let (percentage, charging, ACStatus, lowPowerMode) = self.queue.sync {
+            (self._percentage, self._charging, self._ACStatus, self._lowPowerMode)
+        }
+        
+        let size: CGSize = self.xlSizeState ? CGSize(width: 27, height: 14) : CGSize(width: 23, height: 12)
+        let radius: CGFloat = self.xlSizeState ? 4 : 3.5
+        let body = NSRect(x: x + 1, y: (self.frame.size.height - size.height)/2, width: size.width, height: size.height)
+        let point = NSRect(x: body.maxX + 1, y: body.midY - 2, width: 1.5, height: 4)
+        
+        NSColor.textColor.withAlphaComponent(0.5).set()
+        NSBezierPath(roundedRect: point, xRadius: 0.75, yRadius: 0.75).fill()
+        
+        ctx.saveGState()
+        NSBezierPath(roundedRect: body, xRadius: radius, yRadius: radius).addClip()
+        NSBezierPath(rect: body).fill()
+        if let percentage, percentage > 0 {
+            let level = max(2, body.width * CGFloat(min(percentage, 1)))
+            (lowPowerMode ? NSColor.systemYellow : percentage.batteryColor(color: self.colorState)).set()
+            NSBezierPath(rect: NSRect(x: body.minX, y: body.minY, width: level, height: body.height)).fill()
+        }
+        ctx.restoreGState()
+        
+        var text: String = ""
+        if let percentage {
+            text = self.additional == "innerPercentage" ? "\(percentage.percent)" : ""
+        } else {
+            text = "?"
+        }
+        let iconInside = ACStatus && self.chargerIconInside
+        
+        var fontSize: CGFloat = self.xlSizeState ? 11.5 : 10
+        var iconSize: CGSize = .zero
+        if iconInside {
+            iconSize = text.isEmpty ? CGSize(width: body.height*0.6, height: body.height*0.85) : CGSize(width: fontSize*0.5, height: fontSize*0.8)
+        }
+        
+        var textWidth = self.solidText(text, size: fontSize).width
+        let fit = min(1, (body.width - 3) / max(1, textWidth + iconSize.width))
+        if fit < 1 {
+            fontSize *= fit
+            iconSize = CGSize(width: iconSize.width*fit, height: iconSize.height*fit)
+            textWidth = self.solidText(text, size: fontSize).width
+        }
+        let contentX = body.midX - (textWidth + iconSize.width)/2
+        
+        ctx.saveGState()
+        ctx.setBlendMode(.destinationOut)
+        if !text.isEmpty {
+            let font = NSFont.systemFont(ofSize: fontSize, weight: .semibold)
+            self.solidText(text, size: fontSize).string.draw(with: NSRect(x: contentX, y: body.midY - font.capHeight/2, width: 0, height: 0))
+        }
+        if iconInside {
+            NSColor.black.set()
+            self.chargerPath(charging: charging, in: NSRect(
+                x: contentX + textWidth,
+                y: body.midY - iconSize.height/2,
+                width: iconSize.width,
+                height: iconSize.height
+            )).fill()
+        }
+        ctx.restoreGState()
+        
+        return size.width + 4
+    }
+    
+    private func solidText(_ value: String, size: CGFloat) -> WidgetTextCache.Entry {
+        self.textCache.entry(value, key: "solid\(size)") {
+            [
+                NSAttributedString.Key.font: NSFont.systemFont(ofSize: size, weight: .semibold),
+                NSAttributedString.Key.foregroundColor: NSColor.black
+            ]
+        }
+    }
+    
+    private func chargerPath(charging: Bool, in rect: NSRect) -> NSBezierPath {
+        let bolt: [(CGFloat, CGFloat)] = [(0.17, 0), (1, 0.58), (0.61, 0.58), (0.83, 1), (0, 0.42), (0.39, 0.42)]
+        let plug: [(CGFloat, CGFloat)] = [
+            (0.42, 0), (0.58, 0), (0.58, 0.22), (0.92, 0.42), (0.92, 0.72), (0.8, 0.72), (0.8, 1), (0.6, 1),
+            (0.6, 0.72), (0.4, 0.72), (0.4, 1), (0.2, 1), (0.2, 0.72), (0.08, 0.72), (0.08, 0.42), (0.42, 0.22)
+        ]
+        
+        let path = NSBezierPath()
+        for (i, p) in (charging ? bolt : plug).enumerated() {
+            let point = NSPoint(x: rect.minX + p.0*rect.width, y: rect.minY + p.1*rect.height)
+            if i == 0 {
+                path.move(to: point)
+            } else {
+                path.line(to: point)
+            }
+        }
+        path.close()
+        return path
     }
     
     private func drawOneRow(value: String, x: CGFloat) -> CGFloat {
@@ -418,6 +532,18 @@ public class BatteryWidget: WidgetWrapper {
         }
     }
     
+    @objc private func powerStateChanged() {
+        let state = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let updated = self.queue.sync { () -> Bool in
+            guard self._lowPowerMode != state else { return false }
+            self._lowPowerMode = state
+            return true
+        }
+        if updated {
+            self.redraw()
+        }
+    }
+    
     // MARK: - Settings
     
     public override func settings() -> NSView {
@@ -445,6 +571,10 @@ public class BatteryWidget: WidgetWrapper {
             PreferencesRow("XL size", component: self.switchView(
                 action: #selector(self.toggleXLSize),
                 state: self.xlSizeState
+            )),
+            PreferencesRow(localizedString("Solid icon"), component: self.switchView(
+                action: #selector(self.toggleSolid),
+                state: self.solidState
             )),
             PreferencesRow(localizedString("Charger state inside the battery"), component: self.switchView(
                 action: #selector(self.toggleChargerIconInside),
@@ -477,6 +607,12 @@ public class BatteryWidget: WidgetWrapper {
     @objc private func toggleXLSize(_ sender: NSControl) {
         self.xlSizeState = controlState(sender)
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_xlSize", value: self.xlSizeState)
+        self.display()
+    }
+    
+    @objc private func toggleSolid(_ sender: NSControl) {
+        self.solidState = controlState(sender)
+        Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_solid", value: self.solidState)
         self.display()
     }
     

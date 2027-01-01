@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Piilota lisätiedot, kun täynnä";
 "Percentage inside the icon" = "Prosentti kuvakkeen sisällä";
 "Charger state inside the battery" = "Lataustila akun sisällä"; // gemma4:31b
+"Solid icon" = "Täytetty kuvake";
 "Max capacity" = "Maksimikapasiteetti"; // gemma4:31b
 "Designed capacity" = "Suunniteltu kapasiteetti"; // gemma4:31b
 "On hold" = "Odotuksessa"; // gemma4:31b

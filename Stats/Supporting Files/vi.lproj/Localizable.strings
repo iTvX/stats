@@ -512,6 +512,7 @@
 "Hide additional information when full" = "Ẩn thông tin bổ sung khi pin đầy";
 "Percentage inside the icon" = "Phần trăm hiển thị trong biểu tượng";
 "Charger state inside the battery" = "Trạng thái sạc bên trong pin";
+"Solid icon" = "Biểu tượng đặc";
 "Max capacity" = "Dung lượng tối đa"; // gemma4:31b
 "Designed capacity" = "Dung lượng thiết kế"; // gemma4:31b
 "On hold" = "Tạm dừng"; // gemma4:31b
