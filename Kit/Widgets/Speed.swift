@@ -541,7 +541,7 @@ public class SpeedWidget: WidgetWrapper {
         }
         
         view.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Value"), component: self.selectView(
+            PreferencesRow(localizedString("Speed to show"), component: self.selectView(
                 action: #selector(self.changeDisplayValue),
                 items: sensorWidgetValue,
                 selected: self.displayValueState
@@ -549,7 +549,7 @@ public class SpeedWidget: WidgetWrapper {
             PreferencesRow(localizedString("Display mode"), component: displayMode)
         ]))
         
-        view.addArrangedSubview(PreferencesSection([
+        view.addArrangedSubview(PreferencesSection(title: localizedString("Pictogram"), [
             PreferencesRow(localizedString("Pictogram"), component: self.selectView(
                 action: #selector(self.toggleIcon),
                 items: SpeedPictogram,
@@ -559,7 +559,7 @@ public class SpeedWidget: WidgetWrapper {
             PreferencesRow(localizedString("Alignment"), component: iconAlignment)
         ]))
         
-        view.addArrangedSubview(PreferencesSection([
+        view.addArrangedSubview(PreferencesSection(title: localizedString("Value"), [
             PreferencesRow(localizedString("Value"), component: self.switchView(
                 action: #selector(self.toggleValue),
                 state: self.valueState
@@ -572,7 +572,7 @@ public class SpeedWidget: WidgetWrapper {
             ))
         ]))
         
-        view.addArrangedSubview(PreferencesSection([
+        view.addArrangedSubview(PreferencesSection(title: localizedString("Color"), [
             PreferencesRow(localizedString("Monochrome accent"), component: self.switchView(
                 action: #selector(self.toggleMonochrome),
                 state: self.monochromeState

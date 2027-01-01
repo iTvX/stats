@@ -31,9 +31,9 @@
 			<key>Words</key>
 			<dict>
 				<key>Output</key>
-				<string>Upload speed</string>
+				<string>Uploading</string>
 				<key>Input</key>
-				<string>Download speed</string>
+				<string>Downloading</string>
 			</dict>
 			<key>Order</key>
 			<integer>1</integer>

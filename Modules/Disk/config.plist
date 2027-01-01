@@ -103,9 +103,9 @@
 			<key>Words</key>
 			<dict>
 				<key>Output</key>
-				<string>Write speed</string>
+				<string>Write</string>
 				<key>Input</key>
-				<string>Read speed</string>
+				<string>Read</string>
 			</dict>
 			<key>Order</key>
 			<integer>5</integer>

@@ -22,6 +22,8 @@ public class BatteryWidget: WidgetWrapper {
     private var solidState: Bool = false
     private var chargerIconInside: Bool = true
     
+    private weak var settingsSection: PreferencesSection?
+    
     private var _percentage: Double? = nil
     private var _time: Int = 0
     private var _charging: Bool = false
@@ -554,13 +556,21 @@ public class BatteryWidget: WidgetWrapper {
             additionalOptions = additionalOptions.filter({ $0.key == "none" || $0.key == "percentage" })
         }
         
-        view.addArrangedSubview(PreferencesSection([
+        let section = PreferencesSection([
+            PreferencesRow(
+                localizedString("Solid icon"),
+                localizedString("A filled battery without an outline."),
+                component: self.switchView(
+                    action: #selector(self.toggleSolid),
+                    state: self.solidState
+                )
+            ),
             PreferencesRow(localizedString("Additional information"), component: self.selectView(
                 action: #selector(self.toggleAdditional),
                 items: additionalOptions,
                 selected: self.additional
             )),
-            PreferencesRow(localizedString("Hide additional information when full"), component: self.switchView(
+            PreferencesRow(localizedString("Hide additional information when full"), id: "hideWhenFull", component: self.switchView(
                 action: #selector(self.toggleHideAdditionalWhenFull),
                 state: self.hideAdditionalWhenFull
             )),
@@ -568,27 +578,32 @@ public class BatteryWidget: WidgetWrapper {
                 action: #selector(self.toggleColor),
                 state: self.colorState
             )),
-            PreferencesRow("XL size", component: self.switchView(
+            PreferencesRow(localizedString("Larger icon"), component: self.switchView(
                 action: #selector(self.toggleXLSize),
                 state: self.xlSizeState
-            )),
-            PreferencesRow(localizedString("Solid icon"), component: self.switchView(
-                action: #selector(self.toggleSolid),
-                state: self.solidState
             )),
             PreferencesRow(localizedString("Charger state inside the battery"), component: self.switchView(
                 action: #selector(self.toggleChargerIconInside),
                 state: self.chargerIconInside
             ))
-        ]))
+        ])
+        self.settingsSection = section
+        self.updateSettingsRows()
+        view.addArrangedSubview(section)
         
         return view
+    }
+    
+    // hide the option that changes nothing with the current choice
+    private func updateSettingsRows() {
+        self.settingsSection?.setRowVisibility("hideWhenFull", newState: self.additional != "none")
     }
     
     @objc private func toggleAdditional(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
         self.additional = key
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_additional", value: key)
+        self.updateSettingsRows()
         self.display()
     }
     

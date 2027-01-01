@@ -1808,11 +1808,15 @@ public class PreferencesRow: NSStackView {
         
         if let description {
             let field: NSTextField = TextView()
-            field.font = NSFont.systemFont(ofSize: 12, weight: .regular)
+            field.font = NSFont.systemFont(ofSize: 11, weight: .regular)
             field.textColor = .secondaryLabelColor
             field.stringValue = description
+            field.lineBreakMode = .byWordWrapping
+            field.cell?.wraps = true
+            field.maximumNumberOfLines = 3
+            field.preferredMaxLayoutWidth = 340
             view.addArrangedSubview(field)
-            view.addArrangedSubview(NSView())
+            view.spacing = 1
             view.alignment = .leading
         }
         

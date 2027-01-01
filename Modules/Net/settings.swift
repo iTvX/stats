@@ -234,7 +234,7 @@ internal class Settings: NSStackView, Settings_v, NSTextFieldDelegate {
         
         let ICMPField = self.inputField(id: "ICMP", value: connectivityHost, placeholder: localizedString("Leave empty to disable the check"))
         self.connectivityHostField = ICMPField
-        self.addArrangedSubview(PreferencesSection([
+        self.addArrangedSubview(PreferencesSection(title: localizedString("Internet connection"), [
             PreferencesRow(localizedString("Reader type"), component: self.selectView(
                 action: #selector(self.changeConnectivityMode),
                 items: [

@@ -96,16 +96,7 @@ class ApplicationSettings: NSStackView {
         super.init(frame: NSRect(x: 0, y: 0, width: Constants.Settings.width, height: Constants.Settings.height))
         self.translatesAutoresizingMaskIntoConstraints = false
         
-        let scrollView = ScrollableStackView(orientation: .vertical)
-        scrollView.stackView.edgeInsets = NSEdgeInsets(
-            top: 0,
-            left: Constants.Settings.margin,
-            bottom: Constants.Settings.margin,
-            right: Constants.Settings.margin
-        )
-        scrollView.stackView.spacing = Constants.Settings.margin
-        
-        scrollView.stackView.addArrangedSubview(self.informationView())
+        self.edgeInsets = NSEdgeInsets(top: 0, left: Constants.Settings.margin, bottom: 0, right: Constants.Settings.margin)
         
         self.updateSelector = self.selectView(
             action: #selector(self.toggleUpdateInterval),
@@ -117,43 +108,48 @@ class ApplicationSettings: NSStackView {
             state: LaunchAtLogin.isEnabled
         )
         
-        scrollView.stackView.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Check for updates"), component: self.updateSelector!),
-            PreferencesRow(localizedString("Temperature"), component: self.selectView(
-                action: #selector(self.toggleTemperatureUnits),
-                items: TemperatureUnits,
-                selected: self.temperatureUnitsValue
-            )),
-            PreferencesRow(localizedString("Show icon in dock"), component: self.switchView(
-                action: #selector(self.toggleDock),
-                state: Store.shared.bool(key: "dockIcon", defaultValue: false)
-            )),
-            PreferencesRow(localizedString("Start at login"), component: self.startAtLoginBtn!),
-            PreferencesRow(localizedString("Keep the menubar items position"), component: self.switchView(
-                action: #selector(self.toggleMenuBarPosition),
-                state: self.keepMenuBarPosition
-            )),
-            PreferencesRow(localizedString("Keep notifications after recovery"), component: self.switchView(
-                action: #selector(self.toggleKeepNotifications),
-                state: self.keepNotifications
-            )),
-            PreferencesRow("macOS widgets", component: self.switchView(
-                action: #selector(self.toggleSystemWidgetsUpdatesState),
-                state: self.systemWidgetsUpdatesState
-            ))
-        ]))
+        let general: [NSView] = [
+            self.informationView(),
+            PreferencesSection([
+                PreferencesRow(localizedString("Start at login"), component: self.startAtLoginBtn!),
+                PreferencesRow(localizedString("Show icon in dock"), component: self.switchView(
+                    action: #selector(self.toggleDock),
+                    state: Store.shared.bool(key: "dockIcon", defaultValue: false)
+                )),
+                PreferencesRow(localizedString("Temperature"), component: self.selectView(
+                    action: #selector(self.toggleTemperatureUnits),
+                    items: TemperatureUnits,
+                    selected: self.temperatureUnitsValue
+                ))
+            ]),
+            PreferencesSection([
+                PreferencesRow(localizedString("Check for updates"), component: self.updateSelector!),
+                PreferencesRow(
+                    localizedString("Keep notifications after recovery"),
+                    localizedString("A notification stays in Notification Center when the value is back to normal."),
+                    component: self.switchView(
+                        action: #selector(self.toggleKeepNotifications),
+                        state: self.keepNotifications
+                    )
+                )
+            ])
+        ]
         
         self.combinedModulesView = PreferencesSection([
-            PreferencesRow(localizedString("Combined modules"), component: self.switchView(
-                action: #selector(self.toggleCombinedModules),
-                state: self.combinedModulesState
-            )),
+            PreferencesRow(
+                localizedString("Combined modules"),
+                localizedString("All modules share a single menu bar item."),
+                component: self.switchView(
+                    action: #selector(self.toggleCombinedModules),
+                    state: self.combinedModulesState
+                )
+            ),
             PreferencesRow(localizedString("Menu bar"), component: self.selectView(
                 action: #selector(self.toggleCombinedModulesWidget),
                 items: CombinedModulesWidget.all,
                 selected: CombinedModulesWidget.current.rawValue
             )),
-            PreferencesRow(component: self.moduleSelector),
+            PreferencesRow(localizedString("Drag to reorder"), component: self.moduleSelector),
             PreferencesRow(localizedString("Spacing"), component: self.selectView(
                 action: #selector(self.toggleCombinedModulesSpacing),
                 items: CombinedModulesSpacings,
@@ -177,8 +173,16 @@ class ApplicationSettings: NSStackView {
                 modifierKeys: [58, 60]
             ))
         ])
-        scrollView.stackView.addArrangedSubview(self.combinedModulesView!)
         self.updateCombinedModulesSettings()
+        let menuBar: [NSView] = [
+            self.combinedModulesView!,
+            PreferencesSection([
+                PreferencesRow(localizedString("Keep the menubar items position"), component: self.switchView(
+                    action: #selector(self.toggleMenuBarPosition),
+                    state: self.keepMenuBarPosition
+                ))
+            ])
+        ]
         
         self.remoteControlBtn = self.switchView(
             action: #selector(self.toggleRemoteControlState),
@@ -189,7 +193,7 @@ class ApplicationSettings: NSStackView {
             state: SystemStats.shared.update
         )
         self.planField = self.textView(SystemStats.shared.plan?.rawValue.capitalized ?? "Free")
-        self.remoteView = PreferencesSection(title: "System Stats", [
+        self.remoteView = PreferencesSection([
             PreferencesRow(localizedString("Authorization"), component: self.buttonView(#selector(self.loginToRemote), text: localizedString("Sign in"))),
             PreferencesRow(localizedString("Identificator"), component: self.textView(SystemStats.shared.id.uuidString)),
             PreferencesRow(localizedString("Plan"), component: self.planField!),
@@ -205,12 +209,11 @@ class ApplicationSettings: NSStackView {
             PreferencesRow(component: self.buttonView(#selector(self.logoutFromRemote), text: localizedString("Sign out"))),
             PreferencesRow(component: self.buttonView(#selector(self.deregisterFromRemote), text: localizedString("Deregister")))
         ])
-        scrollView.stackView.addArrangedSubview(self.remoteView!)
         for row in 1...8 {
             self.remoteView?.setRowVisibility(row, newState: false)
         }
         
-        scrollView.stackView.addArrangedSubview(PreferencesSection(title: localizedString("Settings"), [
+        let backup = PreferencesSection(title: localizedString("Settings"), [
             PreferencesRow(
                 localizedString("Export settings"),
                 component: self.buttonView(#selector(self.exportSettings), text: localizedString("Save"))
@@ -223,7 +226,7 @@ class ApplicationSettings: NSStackView {
                 localizedString("Reset settings"),
                 component: self.buttonView(#selector(self.resetSettings), text: localizedString("Reset"))
             )
-        ]))
+        ])
         
         self.fanHelperView = PreferencesSection([
             PreferencesRow(
@@ -231,9 +234,21 @@ class ApplicationSettings: NSStackView {
                 component: self.buttonView(#selector(self.uninstallHelper(_:)), text: localizedString("Uninstall"))
             )
         ])
-        scrollView.stackView.addArrangedSubview(self.fanHelperView!)
         
-        self.addArrangedSubview(scrollView)
+        var advanced: [NSView] = [
+            PreferencesSection([
+                PreferencesRow(
+                    localizedString("macOS widgets"),
+                    localizedString("Sends readings to the Stats widgets on the desktop and in Notification Center."),
+                    component: self.switchView(
+                        action: #selector(self.toggleSystemWidgetsUpdatesState),
+                        state: self.systemWidgetsUpdatesState
+                    )
+                )
+            ]),
+            backup,
+            self.fanHelperView!
+        ]
         
         let CPUeButton = self.buttonView(#selector(self.toggleCPUeStressTest), text: localizedString("Run"))
         let CPUpButton = self.buttonView(#selector(self.toggleCPUpStressTest), text: localizedString("Run"))
@@ -261,8 +276,37 @@ class ApplicationSettings: NSStackView {
         }
         
         #if arch(arm64)
-        scrollView.stackView.addArrangedSubview(PreferencesSection(title: localizedString("Stress tests"), tests))
+        advanced.append(PreferencesSection(title: localizedString("Stress tests"), tests))
         #endif
+        
+        let tabs = SettingsTabs([
+            SettingsTabs.Tab(
+                id: "general",
+                label: localizedString("General"),
+                hint: localizedString("Basic options of the app."),
+                view: self.page(general)
+            ),
+            SettingsTabs.Tab(
+                id: "menuBar",
+                label: localizedString("Menu bar"),
+                hint: localizedString("Options for all menu bar items together."),
+                view: self.page(menuBar)
+            ),
+            SettingsTabs.Tab(
+                id: "account",
+                label: "System Stats",
+                hint: localizedString("Sign in to see this Mac from your other devices."),
+                view: self.page([self.remoteView!])
+            ),
+            SettingsTabs.Tab(
+                id: "advanced",
+                label: localizedString("Advanced"),
+                hint: localizedString("Most people do not need these options."),
+                view: self.page(advanced)
+            )
+        ])
+        self.addArrangedSubview(tabs)
+        tabs.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.toggleUninstallHelperButton), name: .fanHelperState, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(self.handleRemoteState), name: .remoteState, object: nil)
@@ -296,37 +340,38 @@ class ApplicationSettings: NSStackView {
         self.updateSelector?.selectItem(at: idx)
     }
     
+    private func page(_ views: [NSView]) -> NSView {
+        let scrollView = ScrollableStackView(orientation: .vertical)
+        scrollView.stackView.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: Constants.Settings.margin, right: 0)
+        scrollView.stackView.spacing = Constants.Settings.margin
+        views.forEach({ scrollView.stackView.addArrangedSubview($0) })
+        return scrollView
+    }
+    
     private func informationView() -> NSView {
-        let view = NSStackView()
-        view.heightAnchor.constraint(equalToConstant: 220).isActive = true
-        view.orientation = .vertical
-        view.distribution = .fill
-        view.alignment = .centerY
-        view.spacing = 0
-        
-        let container: NSGridView = NSGridView()
-        container.heightAnchor.constraint(equalToConstant: 180).isActive = true
-        container.rowSpacing = 0
-        container.yPlacement = .center
-        container.xPlacement = .center
-        
         let iconView: NSImageView = NSImageView(image: NSImage(named: NSImage.Name("Stats"))!)
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.widthAnchor.constraint(equalToConstant: 52).isActive = true
+        iconView.heightAnchor.constraint(equalToConstant: 52).isActive = true
         
-        let statsName: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: 22))
-        statsName.alignment = .center
-        statsName.font = NSFont.systemFont(ofSize: 20, weight: .regular)
+        let statsName: NSTextField = TextView()
+        statsName.font = NSFont.systemFont(ofSize: 17, weight: .semibold)
         statsName.stringValue = "Stats"
-        statsName.isSelectable = true
         
         let versionNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
         let buildNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
         
-        let statsVersion: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: 16))
-        statsVersion.alignment = .center
+        let statsVersion: NSTextField = TextView()
         statsVersion.font = NSFont.systemFont(ofSize: 12, weight: .regular)
+        statsVersion.textColor = .secondaryLabelColor
         statsVersion.stringValue = "\(localizedString("Version")) \(versionNumber)"
         statsVersion.isSelectable = true
         statsVersion.toolTip = "\(localizedString("Build number")) \(buildNumber)"
+        
+        let text = NSStackView(views: [statsName, statsVersion])
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 2
         
         let updateButton: NSButton = NSButton()
         updateButton.title = localizedString("Check for update")
@@ -334,17 +379,10 @@ class ApplicationSettings: NSStackView {
         updateButton.target = self
         updateButton.action = #selector(self.updateAction)
         
-        container.addRow(with: [iconView])
-        container.addRow(with: [statsName])
-        container.addRow(with: [statsVersion])
-        container.addRow(with: [updateButton])
-        
-        container.row(at: 1).height = 22
-        container.row(at: 2).height = 20
-        container.row(at: 3).height = 30
-        
-        view.addArrangedSubview(container)
-        
+        let view = NSStackView(views: [iconView, text, NSView(), updateButton])
+        view.orientation = .horizontal
+        view.alignment = .centerY
+        view.spacing = Constants.Settings.margin
         return view
     }
     
