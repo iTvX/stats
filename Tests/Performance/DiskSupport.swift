@@ -23,3 +23,12 @@ func DASessionCreate(_ allocator: CFAllocator?) -> DASession? {
     volumeLookups += 1
     return DiskArbitration.DASessionCreate(allocator)
 }
+
+// Shadows the system function to act like the moment after mounting, when the path is not published yet.
+var volumePathsArePublished = true
+func DADiskCopyDescription(_ disk: DADisk) -> CFDictionary? {
+    guard let description = DiskArbitration.DADiskCopyDescription(disk) else { return nil }
+    guard !volumePathsArePublished, let copy = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, description) else { return description }
+    CFDictionaryRemoveValue(copy, Unmanaged.passUnretained(kDADiskDescriptionVolumePathKey).toOpaque())
+    return copy
+}

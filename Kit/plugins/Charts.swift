@@ -523,7 +523,7 @@ public class LineChartView: ChartView {
         
         self.minMaxLabel.isHidden = !minMax || (self.historyStart != nil && lines.isEmpty)
         if !self.minMaxLabel.isHidden {
-            self.minMaxLabel.stringValue = toolTipFunc?(DoubleValue(maxValue)) ?? "\(Int(maxValue.rounded(toPlaces: 2) * 100))\(suffix)"
+            self.minMaxLabel.stringValue = toolTipFunc?(DoubleValue(maxValue)) ?? "\(maxValue.percent)\(suffix)"
             self.minMaxLabel.textColor = self.isDarkMode ? .white : .textColor
             self.minMaxLabel.sizeToFit()
             let y = flipY ? xLegendHeight : height + xLegendHeight - self.minMaxLabel.frame.height
@@ -635,7 +635,7 @@ public class LineChartView: ChartView {
                 path.stroke()
                 
                 let date = self.dateFormatter.string(from: nearest.value.ts)
-                let roundedValue = Int(nearest.value.value.rounded(toPlaces: 2) * 100)
+                let roundedValue = nearest.value.value.percent
                 let strValue = "\(roundedValue)\(suffix)"
                 let value = toolTipFunc != nil ? toolTipFunc!(nearest.value) : strValue
                 drawToolTip(plotRect, nearest.point, value: value, subtitle: date)
@@ -1117,7 +1117,7 @@ public class PieChartView: ChartView {
                 NSAttributedString.Key.paragraphStyle: NSMutableParagraphStyle()
             ]
             
-            let percentage = "\(Int(value.rounded(toPlaces: 2) * 100))%"
+            let percentage = "\(value.percent)%"
             let str = NSAttributedString.init(string: percentage, attributes: stringAttributes)
             let size = str.size()
             str.draw(at: CGPoint(x: centerPoint.x - size.width/2, y: centerPoint.y - size.height/2))
@@ -1440,7 +1440,7 @@ public class ColumnChartView: ChartView {
         if let p = self.cursor {
             let matchingBlock = list.first(where: { $0.path.contains(p) })
             if let block = matchingBlock {
-                let value = "\(Int(block.value.rounded(toPlaces: 2) * 100))%"
+                let value = "\(block.value.percent)%"
                 drawToolTip(self.bounds, p, value: value)
             }
         }

@@ -205,6 +205,12 @@ final class PerformanceTests: XCTestCase {
         XCTAssertNotEqual(first, MiniValuePresentation(value: 0.42, utilizationColor: false, orange: 0.6, red: 0.8))
     }
     
+    func testWholePercentsKeepTheirNumber() {
+        for percent in 0...100 {
+            XCTAssertEqual(MiniValuePresentation(value: Double(percent) / 100, utilizationColor: false, orange: 0.6, red: 0.8).text, "\(percent)")
+        }
+    }
+    
     func testColorBoundaryInvalidatesEvenWithSameNumber() {
         let first = MiniValuePresentation(value: 0.6, utilizationColor: true, orange: 0.6, red: 0.8)
         let second = MiniValuePresentation(value: 0.6001, utilizationColor: true, orange: 0.6, red: 0.8)

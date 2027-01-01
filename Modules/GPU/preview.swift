@@ -283,7 +283,7 @@ internal class Preview: PreviewWrapper {
     private func renderLoad(_ value: GPU_Info) {
         if (self.window?.isVisible ?? false) || !self.initialized {
             if let utilization = value.utilization {
-                self.circle?.toolTip = "\(localizedString("GPU utilization")): \(Int(utilization.rounded(toPlaces: 2) * 100))%"
+                self.circle?.toolTip = "\(localizedString("GPU utilization")): \(utilization.percent)%"
                 self.circle?.setValue(utilization)
                 self.bar?.setValue(ColorValue(utilization, color: .systemBlue))
             }

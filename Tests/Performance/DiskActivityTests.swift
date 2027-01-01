@@ -6,6 +6,7 @@ final class DiskActivityTests: XCTestCase {
     
     override func tearDown() {
         showRemovableDisks = false
+        volumePathsArePublished = true
     }
     
     private func makeReader() -> ActivityReader {
@@ -54,6 +55,18 @@ final class DiskActivityTests: XCTestCase {
         let after = try XCTUnwrap(self.latest.first { $0.root }).activity
         XCTAssertGreaterThanOrEqual(after.writeBytes - before, 8_000_000)
         XCTAssertGreaterThan(after.write, 0)
+    }
+    
+    func testVolumeWithoutPublishedPathIsNotCachedAsMissing() {
+        volumePathsArePublished = false
+        let reader = self.makeReader()
+        XCTAssertEqual(self.lookups { reader.read(); reader.read() }, 2)
+        XCTAssertFalse(self.latest.contains { $0.root })
+        
+        volumePathsArePublished = true
+        XCTAssertEqual(self.lookups { reader.read() }, 1)
+        XCTAssertTrue(self.latest.contains { $0.root })
+        XCTAssertEqual(self.lookups { reader.read() }, 0)
     }
     
     func testPauseReleasesTheCachedVolumes() {

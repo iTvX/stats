@@ -279,7 +279,8 @@ public struct Sensor: Sensor_p, Codable {
     }
     public var localValue: Double {
         if self.type == .temperature {
-            return Double(self.formattedMiniValue.digits) ?? self.value
+            // Same rounding as the formatted value, without building and parsing its text.
+            return Measurement(value: self.value, unit: UnitTemperature.celsius).converted(to: .current).value.rounded(.toNearestOrEven)
         }
         return self.value
     }

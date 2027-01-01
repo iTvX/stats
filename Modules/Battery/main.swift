@@ -169,7 +169,7 @@ public class Battery: Module {
                     switch pair.key {
                     case "$battery":
                         switch pair.value {
-                        case "level": replacement = "\(Int(abs(value.level) * 100))%"
+                        case "level": replacement = "\(abs(value.level).percent)%"
                         case "power": replacement = "\(abs(value.batteryPower).roundTo(decimalPlaces: 2)) W"
                         case "current": replacement = "\(value.current) mA"
                         case "voltage": replacement = "\(value.voltage.roundTo(decimalPlaces: 2)) V"
@@ -246,7 +246,7 @@ public class Battery: Module {
                         if let ups = value.ups {
                             switch pair.value {
                             case "name": replacement = ups.name
-                            case "level": replacement = "\(Int(abs(ups.level) * 100))%"
+                            case "level": replacement = "\(abs(ups.level).percent)%"
                             case "source": replacement = localizedString(ups.powerSource)
                             case "status":
                                 if ups.isBatteryPowered {

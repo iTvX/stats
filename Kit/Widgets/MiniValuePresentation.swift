@@ -13,8 +13,7 @@ internal struct MiniValuePresentation: Equatable {
     let colorZone: Int?
     
     init(value: Double, utilizationColor: Bool, orange: Double, red: Double) {
-        let rounded = (value * 100).rounded() / 100
-        self.number = Int(exactly: (rounded * 100).rounded(.towardZero))
+        self.number = Int(exactly: (value * 100).rounded())
         if !utilizationColor {
             self.colorZone = nil
         } else if value >= 0 && value <= orange {

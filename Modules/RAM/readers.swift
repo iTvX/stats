@@ -127,7 +127,8 @@ public class ProcessReader: Reader<[TopProcess]> {
     public override func setup() {
         self.popup = true
         self.preview = true
-        self.setInterval(Store.shared.int(key: "\(self.title)_updateTopInterval", defaultValue: 1))
+        // One run of top can take a second of CPU time when many processes are running.
+        self.setInterval(Store.shared.int(key: "\(self.title)_updateTopInterval", defaultValue: 5))
     }
     
     public override func read() {

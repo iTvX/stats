@@ -260,6 +260,11 @@ public extension Double {
         return (self * divisor).rounded() / divisor
     }
     
+    // Int(0.29 * 100) is 28: the product is slightly below 29, so it has to be rounded and not cut off.
+    var percent: Int {
+        Int((self * 100).rounded())
+    }
+    
     func usageColor(zones: colorZones = (0.6, 0.8), reversed: Bool = false) -> NSColor {
         let firstColor: NSColor = NSColor.systemBlue
         let secondColor: NSColor = NSColor.orange

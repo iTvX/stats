@@ -315,6 +315,12 @@ internal class ActivityReader: Reader<Disks> {
                     }
                     continue
                 }
+                // Right after mounting, DiskArbitration may not know the path yet. Look again on the next read.
+                let description = DADiskCopyDescription(disk) as? [String: AnyObject]
+                guard description?[kDADiskDescriptionVolumePathKey as String] != nil else {
+                    volumes.isComplete = false
+                    continue
+                }
                 guard let d = driveDetails(disk, removableState: removableState) else { continue }
                 
                 // Network volumes have no media.

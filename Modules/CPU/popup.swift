@@ -406,11 +406,11 @@ internal class Popup: PopupWrapper {
     }
     
     private func renderLoad(_ value: CPU_Load) {
-        self.systemField?.stringValue = "\(Int(value.systemLoad.rounded(toPlaces: 2) * 100))%"
-        self.userField?.stringValue = "\(Int(value.userLoad.rounded(toPlaces: 2) * 100))%"
-        self.idleField?.stringValue = "\(Int(value.idleLoad.rounded(toPlaces: 2) * 100))%"
+        self.systemField?.stringValue = "\(value.systemLoad.percent)%"
+        self.userField?.stringValue = "\(value.userLoad.percent)%"
+        self.idleField?.stringValue = "\(value.idleLoad.percent)%"
         
-        self.circle?.toolTip = "\(localizedString("CPU usage")): \(Int(value.totalUsage.rounded(toPlaces: 2) * 100))%"
+        self.circle?.toolTip = "\(localizedString("CPU usage")): \(value.totalUsage.percent)%"
         self.circle?.setValue(value.totalUsage)
         self.circle?.setSegments([
             ColorValue(value.systemLoad, color: self.systemColor),
@@ -604,8 +604,8 @@ internal class Popup: PopupWrapper {
         
         self.sliderView = self.sliderView(
             action: #selector(self.toggleLineChartFixedScale),
-            value: Int(self.lineChartFixedScale * 100),
-            initialValue: "\(Int(self.lineChartFixedScale * 100)) %"
+            value: self.lineChartFixedScale.percent,
+            initialValue: "\(self.lineChartFixedScale.percent) %"
         )
         self.chartPrefSection = PreferencesSection([
             PreferencesRow(localizedString("Chart color"), component: self.colorSelectView(

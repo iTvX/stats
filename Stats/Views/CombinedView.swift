@@ -406,7 +406,7 @@ private class CombinedSummaryWidget: NSView {
         let width: CGFloat = CombinedModulesWidget.current == .bars ? max(22, CGFloat(self.values.count) * 6 + 2) : 22
         self.setFrameSize(NSSize(width: width, height: Constants.Widget.height))
         self.toolTip = list.map { module in
-            let value = self.values.first(where: { $0.0 == module.moduleType })?.1.map({ "\(Int($0 * 100))%" }) ?? localizedString("Unknown")
+            let value = self.values.first(where: { $0.0 == module.moduleType })?.1.map({ "\($0.percent)%" }) ?? localizedString("Unknown")
             return "\(localizedString(module.name)): \(value)"
         }.joined(separator: "\n")
         self.needsDisplay = true
