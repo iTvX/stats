@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "இது உரை விட்ஜெட்டில் காணப்படும்"; // qwen3.8:27b
 
 // Battery
-"Source" = "மூலம்";
 "AC Power" = "AC மின்சாரம்";
 "Battery Power" = "மின்கல மின்சாரம்";
 "Time" = "நேரம்";
@@ -490,9 +489,6 @@
 "Temperature" = "வெப்பநிலை";
 "Power adapter" = "அடாப்டர்"; // qwen3.8:27b
 "Power" = "மின்னாற்றல்";
-"Is charging" = "மின்னேற்றுகிறது";
-"Time to discharge" = "மின்னிறக்க நேரம்";
-"Time to charge" = "மின்னேற்ற நேரம்";
 "Calculating" = "கணக்கிடுகிறது";
 "Fully charged" = "முழுமையாக மின்னேற்றப்பட்டது";
 "Low level notification" = "குறைந்த மட்ட அறிவிப்பு";
@@ -557,6 +553,20 @@
 "Plugged in" = "சார்ஜரில் இணைக்கப்பட்டது";
 "Charging" = "மின்னேற்றுகிறது";
 "Level" = "நிலை"; // qwen3.8:27b
+"Discharging" = "சார்ஜ் குறைகிறது";
+"On power" = "மின்சாரத்தில்";
+"Time left" = "%0 மீதம்";
+"Time until full" = "%0 இல் நிறையும்";
+"Level stays the same" = "அளவு மாறவில்லை";
+"Plugged in, but running on battery" = "இணைத்தும் மின்கலத்தில் இயங்குகிறது";
+"Power runs the Mac and charges the battery" = "மின்சாரம் Mac, மின்கலம் இரண்டிற்கும்";
+"The battery is resting" = "மின்கலம் ஓய்வில் உள்ளது";
+"Charger too weak, the battery helps out" = "சார்ஜர் போதவில்லை, மின்கலம் உதவுகிறது";
+"Low battery, connect power" = "சார்ஜ் குறைவு, சார்ஜரை இணைக்கவும்";
+"Not plugged in" = "சார்ஜர் இணைக்கப்படவில்லை";
+"Voltage, current, capacity, adapter" = "மின்னழுத்தம், மின்னோட்டம், திறன்";
+"Adapter" = "மின்சாரம்";
+"Using the most power" = "அதிக மின்சாரம் பயன்படுத்துபவை";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Bluetooth சாதனங்கள் எதுவும் கிடைக்கவில்லை";

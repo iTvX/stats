@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "سيكون هذا مرئيًا في ويدجت النص"; // qwen3.8:27b
 
 // Battery
-"Source" = "المصدر";
 "AC Power" = "تيار متردد";
 "Battery Power" = "بطارية";
 "Time" = "الوقت";
@@ -490,9 +489,6 @@
 "Temperature" = "درجة الحرارة";
 "Power adapter" = "محول الطاقة";
 "Power" = "الطاقة";
-"Is charging" = "يتم الشحن";
-"Time to discharge" = "الوقت للتفريغ";
-"Time to charge" = "الوقت للشحن";
 "Calculating" = "جاري الحساب";
 "Fully charged" = "مشحون بالكامل";
 "Low level notification" = "إشعار بالمستوى المنخفض";
@@ -557,6 +553,20 @@
 "Plugged in" = "متصل"; // gemma4:31b
 "Charging" = "جاري الشحن"; // gemma4:31b
 "Level" = "المستوى"; // qwen3.8:27b
+"Discharging" = "جاري التفريغ";
+"On power" = "على الكهرباء";
+"Time left" = "متبقٍ %0";
+"Time until full" = "ممتلئة خلال %0";
+"Level stays the same" = "المستوى ثابت";
+"Plugged in, but running on battery" = "متصل، لكنه يعمل على البطارية";
+"Power runs the Mac and charges the battery" = "الكهرباء تشغّل Mac وتشحن البطارية";
+"The battery is resting" = "البطارية في وضع الراحة";
+"Charger too weak, the battery helps out" = "الشاحن ضعيف والبطارية تساعد";
+"Low battery, connect power" = "البطارية منخفضة، صِل الشاحن";
+"Not plugged in" = "غير متصل بالكهرباء";
+"Voltage, current, capacity, adapter" = "الجهد والتيار والسعة والشاحن";
+"Adapter" = "الكهرباء";
+"Using the most power" = "الأكثر استهلاكًا للطاقة";
 
 // Bluetooth
 "No Bluetooth devices are available" = "لا توجد أجهزة بلوتوث متاحة";

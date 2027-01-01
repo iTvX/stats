@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Dit zal zichtbaar zijn in de tekstwidget"; // qwen3.8:27b
 
 // Battery
-"Source" = "Bron";
 "AC Power" = "Wisselstroom";
 "Battery Power" = "Batterijvermogen";
 "Time" = "Tijd";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatuur";
 "Power adapter" = "Oplader";
 "Power" = "Vermogen";
-"Is charging" = "Aan het opladen";
-"Time to discharge" = "Tijd tot ontladen";
-"Time to charge" = "Tijd tot opgeladen";
 "Calculating" = "Berekenen";
 "Fully charged" = "Volledig opgeladen";
 "Low level notification" = "Melding laag niveau";
@@ -557,6 +553,20 @@
 "Plugged in" = "Aangesloten"; // qwen3.8:27b
 "Charging" = "Opladen"; // qwen3.8:27b
 "Level" = "Niveau"; // qwen3.8:27b
+"Discharging" = "Ontladen";
+"On power" = "Op netstroom";
+"Time left" = "Nog %0";
+"Time until full" = "Vol over %0";
+"Level stays the same" = "Niveau blijft gelijk";
+"Plugged in, but running on battery" = "Aangesloten, maar werkt op de batterij";
+"Power runs the Mac and charges the battery" = "Netstroom voedt de Mac en laadt op";
+"The battery is resting" = "De batterij rust";
+"Charger too weak, the battery helps out" = "Oplader te zwak, de batterij helpt mee";
+"Low battery, connect power" = "Batterij bijna leeg, sluit de oplader aan";
+"Not plugged in" = "Niet aangesloten";
+"Voltage, current, capacity, adapter" = "Spanning, stroom, capaciteit, oplader";
+"Adapter" = "Oplader";
+"Using the most power" = "Hoogste stroomverbruik";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Er zijn geen Bluetooth-apparaten beschikbaar."; // translategemma:4b

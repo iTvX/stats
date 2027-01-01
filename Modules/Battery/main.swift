@@ -76,6 +76,7 @@ public class Battery: Module {
     private let notificationsView: Notifications
     
     private var usageReader: UsageReader? = nil
+    private var powerReader: PowerReader? = nil
     private var processReader: ProcessReader? = nil
     
     private var textValue: String {
@@ -103,6 +104,11 @@ public class Battery: Module {
         self.usageReader = UsageReader(.battery) { [weak self] value in
             self?.usageCallback(value)
         }
+        self.powerReader = PowerReader(.battery) { [weak self] value in
+            if let flow = value {
+                self?.popupView.powerCallback(flow)
+            }
+        }
         self.processReader = ProcessReader(.battery) { [weak self] value in
             if let list = value {
                 self?.popupView.processCallback(list)
@@ -117,7 +123,7 @@ public class Battery: Module {
             self?.processReader?.requestRead()
         }
         
-        self.setReaders([self.usageReader, self.processReader])
+        self.setReaders([self.usageReader, self.powerReader, self.processReader])
     }
     
     public override func willTerminate() {

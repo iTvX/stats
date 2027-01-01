@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "To bo vidno v besedilnem vgradniku"; // qwen3.8:27b
 
 // Battery
-"Source" = "Vir";
 "AC Power" = "Napajanje z izmeničnim tokom";
 "Battery Power" = "Napajanje z baterijo";
 "Time" = "Čas";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatura";
 "Power adapter" = "Napajalnik";
 "Power" = "Moč";
-"Is charging" = "Se polni";
-"Time to discharge" = "Čas do prazne baterije";
-"Time to charge" = "Čas do polne baterije";
 "Calculating" = "Izračun";
 "Fully charged" = "Popolnoma napolnjena";
 "Low level notification" = "Obvestilo za nizko raven";
@@ -557,6 +553,20 @@
 "Plugged in" = "Priklopljeno"; // gemma4:31b
 "Charging" = "Polnjenje"; // gemma4:31b
 "Level" = "Raven"; // qwen3.8:27b
+"Discharging" = "Praznjenje";
+"On power" = "Na napajanju";
+"Time left" = "Še %0";
+"Time until full" = "Polna čez %0";
+"Level stays the same" = "Raven se ne spreminja";
+"Plugged in, but running on battery" = "Priklopljeno, a deluje na baterijo";
+"Power runs the Mac and charges the battery" = "Napajalnik napaja Mac in polni baterijo";
+"The battery is resting" = "Baterija počiva";
+"Charger too weak, the battery helps out" = "Prešibek napajalnik, baterija pomaga";
+"Low battery, connect power" = "Prazna baterija, priklopite napajalnik";
+"Not plugged in" = "Ni priklopljeno";
+"Voltage, current, capacity, adapter" = "Napetost, tok, kapaciteta, napajalnik";
+"Adapter" = "Napajalnik";
+"Using the most power" = "Največja poraba energije";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Naprave Bluetooth niso na voljo";

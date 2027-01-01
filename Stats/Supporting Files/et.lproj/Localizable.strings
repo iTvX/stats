@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "See on nähtav tekstivihikus"; // qwen3.8:27b
 
 // Battery
-"Source" = "Allikas";
 "AC Power" = "Võrgutoide";
 "Battery Power" = "Akutoide";
 "Time" = "Aeg";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatuur";
 "Power adapter" = "Toiteadapter";
 "Power" = "Toide";
-"Is charging" = "Laeb";
-"Time to discharge" = "Aeg tühjenemiseni";
-"Time to charge" = "Laadimise aeg";
 "Calculating" = "Arvutamine";
 "Fully charged" = "Laetud";
 "Low level notification" = "Madala taseme märguanne";
@@ -557,6 +553,20 @@
 "Plugged in" = "Ühendatud"; // gemma4:31b
 "Charging" = "Laadimine"; // gemma4:31b
 "Level" = "Tase"; // qwen3.8:27b
+"Discharging" = "Tühjenemine";
+"On power" = "Võrgutoitel";
+"Time left" = "Jäänud %0";
+"Time until full" = "Täis: %0";
+"Level stays the same" = "Tase ei muutu";
+"Plugged in, but running on battery" = "Ühendatud, kuid töötab akul";
+"Power runs the Mac and charges the battery" = "Adapter toidab Maci ja laeb akut";
+"The battery is resting" = "Aku puhkab";
+"Charger too weak, the battery helps out" = "Laadija on liiga nõrk, aku aitab";
+"Low battery, connect power" = "Aku on tühjenemas, ühenda laadija";
+"Not plugged in" = "Pole ühendatud";
+"Voltage, current, capacity, adapter" = "Pinge, vool, mahtuvus, adapter";
+"Adapter" = "Adapter";
+"Using the most power" = "Kasutavad enim voolu";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Ükski Bluetoothi seade pole saadaval";

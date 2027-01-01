@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Ini akan terlihat di widget teks"; // qwen3.8:27b
 
 // Battery
-"Source" = "Sumber";
 "AC Power" = "Daya AC";
 "Battery Power" = "Daya baterai";
 "Time" = "Waktu";
@@ -490,9 +489,6 @@
 "Temperature" = "Suhu";
 "Power adapter" = "Adaptor daya";
 "Power" = "Daya";
-"Is charging" = "Sedang mengisi";
-"Time to discharge" = "Waktu untuk melepas";
-"Time to charge" = "Waktu untuk mengisi daya";
 "Calculating" = "Menghitung";
 "Fully charged" = "Terisi penuh";
 "Low level notification" = "Notifikasi tingkat rendah";
@@ -557,6 +553,20 @@
 "Plugged in" = "Tersambung"; // gemma4:31b
 "Charging" = "Mengisi daya"; // gemma4:31b
 "Level" = "Tingkat"; // qwen3.8:27b
+"Discharging" = "Memakai baterai";
+"On power" = "Memakai listrik";
+"Time left" = "Sisa %0";
+"Time until full" = "Penuh dalam %0";
+"Level stays the same" = "Daya baterai tetap";
+"Plugged in, but running on battery" = "Tersambung, tetapi memakai baterai";
+"Power runs the Mac and charges the battery" = "Listrik untuk Mac dan mengisi baterai";
+"The battery is resting" = "Baterai sedang istirahat";
+"Charger too weak, the battery helps out" = "Pengisi daya lemah, dibantu baterai";
+"Low battery, connect power" = "Baterai lemah, sambungkan pengisi daya";
+"Not plugged in" = "Tidak tersambung";
+"Voltage, current, capacity, adapter" = "Tegangan, arus, kapasitas, adaptor";
+"Adapter" = "Adaptor";
+"Using the most power" = "Paling banyak memakai daya";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Tidak ada perangkat bluetooth yang tersedia";

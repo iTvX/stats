@@ -268,10 +268,55 @@ internal class UsageReader: Reader<Battery_Usage> {
     }
 }
 
+/// Reads the live power only while the popup is open.
+internal class PowerReader: Reader<PowerFlow> {
+    private let service: io_service_t = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+    private let filter = PowerFlowFilter()
+    
+    public override func setup() {
+        self.popup = true
+        self.interval = 2 // the sensors do not update faster
+    }
+    
+    deinit {
+        if self.service != 0 {
+            IOObjectRelease(self.service)
+        }
+    }
+    
+    public override func read() {
+        guard self.service != 0, let connected = self.property("ExternalConnected") as? Bool else { return }
+        
+        let charging = self.property("IsCharging") as? Bool ?? false
+        var reading = PowerReading(
+            connected: connected,
+            charging: charging,
+            current: self.property("Amperage") as? Int ?? 0,
+            voltage: (self.property("Voltage") as? Double ?? 0) / 1000,
+            adapter: connected ? SMC.shared.getValue("PDTR") : nil
+        )
+        if let minutes = self.property("AvgTimeToEmpty") as? Int, minutes > 0 && minutes < Int(UInt16.max) {
+            reading.timeToEmpty = minutes
+        }
+        if isARM {
+            reading.battery = SMC.shared.getValue("PPBR")
+            if charging, let data = self.property("BatteryData") as? [String: Any], let power = data["BatteryPower"] as? NSNumber {
+                reading.charge = Double(power.int64Value) / 1000
+            }
+        }
+        
+        self.callback(self.filter.add(reading, at: ProcessInfo.processInfo.systemUptime))
+    }
+    
+    private func property(_ key: String) -> Any? {
+        IORegistryEntryCreateCFProperty(self.service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+    }
+}
+
 public class ProcessReader: Reader<[TopProcess]> {
     private var numberOfProcesses: Int {
         get {
-            return Store.shared.int(key: "Battery_processes", defaultValue: 8)
+            return Store.shared.int(key: "Battery_processes", defaultValue: 3)
         }
     }
     

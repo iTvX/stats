@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5CBA77E42F06A1B000C0F10A /* flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CBA77E32F06A1B000C0F10A /* flow.swift */; };
+		5CBA77E22F06A1B000C0F10A /* power.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CBA77E12F06A1B000C0F10A /* power.swift */; };
 		5D5E77A10000000000000001 /* menubar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5E77A10000000000000002 /* menubar.swift */; };
 		A103AA020000000000000001 /* MiniValuePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA020000000000000002 /* MiniValuePresentation.swift */; };
 		A103AA030000000000000001 /* ChartHistoryBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A103AA030000000000000002 /* ChartHistoryBuffer.swift */; };
@@ -550,6 +552,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5CBA77E32F06A1B000C0F10A /* flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = flow.swift; sourceTree = "<group>"; };
+		5CBA77E12F06A1B000C0F10A /* power.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = power.swift; sourceTree = "<group>"; };
 		5D5E77A10000000000000002 /* menubar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = menubar.swift; sourceTree = "<group>"; };
 		A103AA020000000000000002 /* MiniValuePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniValuePresentation.swift; sourceTree = "<group>"; };
 		A103AA030000000000000002 /* ChartHistoryBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartHistoryBuffer.swift; sourceTree = "<group>"; };
@@ -1384,6 +1388,8 @@
 				9ABFF902248BEBD700C9041A /* main.swift */,
 				9ABFF90F248BEE7200C9041A /* readers.swift */,
 				9ABFF913248C30A800C9041A /* popup.swift */,
+				5CBA77E32F06A1B000C0F10A /* flow.swift */,
+				5CBA77E12F06A1B000C0F10A /* power.swift */,
 				5EE8037E29C36BDD0063D37D /* portal.swift */,
 				9AD64FA124BF86C100419D59 /* settings.swift */,
 				5CD342F32B2F2FB700225631 /* notifications.swift */,
@@ -2428,6 +2434,8 @@
 			files = (
 				9ABFF910248BEE7200C9041A /* readers.swift in Sources */,
 				9ABFF914248C30A800C9041A /* popup.swift in Sources */,
+				5CBA77E42F06A1B000C0F10A /* flow.swift in Sources */,
+				5CBA77E22F06A1B000C0F10A /* power.swift in Sources */,
 				5EE8037F29C36BDD0063D37D /* portal.swift in Sources */,
 				9AD64FA224BF86C100419D59 /* settings.swift in Sources */,
 				5CD342F42B2F2FB700225631 /* notifications.swift in Sources */,

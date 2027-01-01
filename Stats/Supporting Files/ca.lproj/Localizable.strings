@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Això serà visible al widget de text"; // qwen3.8:27b
 
 // Battery
-"Source" = "Font";
 "AC Power" = "Alimentació";
 "Battery Power" = "Alimentat per bateria";
 "Time" = "Temps";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatura";
 "Power adapter" = "Adaptador de corrent";
 "Power" = "Corrent";
-"Is charging" = "Està carregant";
-"Time to discharge" = "Temps fins la descàrrega completa";
-"Time to charge" = "Temps fins la càrrega completa";
 "Calculating" = "Calculant";
 "Fully charged" = "Completament carregada";
 "Low level notification" = "Notificació de nivell baix";
@@ -557,6 +553,20 @@
 "Plugged in" = "Connectat"; // gemma4:31b
 "Charging" = "Carregant"; // gemma4:31b
 "Level" = "Nivell"; // qwen3.8:27b
+"Discharging" = "Descarregant";
+"On power" = "Amb corrent";
+"Time left" = "Queden %0";
+"Time until full" = "Plena en %0";
+"Level stays the same" = "El nivell no canvia";
+"Plugged in, but running on battery" = "Connectat, però usa la bateria";
+"Power runs the Mac and charges the battery" = "El corrent alimenta el Mac i la bateria";
+"The battery is resting" = "La bateria està en repòs";
+"Charger too weak, the battery helps out" = "Carregador feble, la bateria ajuda";
+"Low battery, connect power" = "Bateria baixa, connecta el carregador";
+"Not plugged in" = "No connectat";
+"Voltage, current, capacity, adapter" = "Voltatge, corrent, capacitat, carregador";
+"Adapter" = "Corrent";
+"Using the most power" = "Consumeixen més energia";
 
 // Bluetooth
 "No Bluetooth devices are available" = "No hi ha dispositius Bluetooth disponibles";

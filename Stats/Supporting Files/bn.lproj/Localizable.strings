@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "এটি টেক্সট উইজেটে দৃশ্যমান হবে"; // qwen3.8:27b
 
 // Battery
-"Source" = "উৎস";
 "AC Power" = "AC পাওয়ার";
 "Battery Power" = "ব্যাটারি পাওয়ার";
 "Time" = "সময়";
@@ -490,9 +489,6 @@
 "Temperature" = "তাপমাত্রা";
 "Power adapter" = "পাওয়ার অ্যাডাপ্টার";
 "Power" = "শক্তি";
-"Is charging" = "চার্জ হচ্ছে";
-"Time to discharge" = "ডিসচার্জ হতে সময়";
-"Time to charge" = "চার্জ হতে সময়";
 "Calculating" = "গণনা করছে";
 "Fully charged" = "সম্পূর্ণ চার্জিত";
 "Low level notification" = "নিম্ন স্তরের বিজ্ঞপ্তি"; // gemma4:31b
@@ -557,6 +553,20 @@
 "Plugged in" = "সংযুক্ত"; // gemma4:31b
 "Charging" = "চার্জ হচ্ছে"; // gemma4:31b
 "Level" = "স্তর"; // qwen3.8:27b
+"Discharging" = "ডিসচার্জ হচ্ছে";
+"On power" = "বিদ্যুতে চলছে";
+"Time left" = "%0 বাকি";
+"Time until full" = "%0 পরে পূর্ণ";
+"Level stays the same" = "চার্জ একই থাকছে";
+"Plugged in, but running on battery" = "প্লাগ করা, কিন্তু ব্যাটারিতে চলছে";
+"Power runs the Mac and charges the battery" = "বিদ্যুৎ Mac চালাচ্ছে ও ব্যাটারি চার্জ করছে";
+"The battery is resting" = "ব্যাটারি বিশ্রামে আছে";
+"Charger too weak, the battery helps out" = "চার্জার দুর্বল, ব্যাটারি সাহায্য করছে";
+"Low battery, connect power" = "চার্জ কম, চার্জার লাগান";
+"Not plugged in" = "প্লাগ করা নেই";
+"Voltage, current, capacity, adapter" = "ভোল্টেজ, কারেন্ট, ক্ষমতা, অ্যাডাপ্টার";
+"Adapter" = "বিদ্যুৎ";
+"Using the most power" = "সবচেয়ে বেশি বিদ্যুৎ খরচ";
 
 // Bluetooth
 "No Bluetooth devices are available" = "কোনো Bluetooth ডিভাইস পাওয়া যাচ্ছে না";

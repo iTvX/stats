@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Bu, metin widget'ında görünecek"; // qwen3.8:27b
 
 // Battery
-"Source" = "Kaynak";
 "AC Power" = "Şebeke gücü";
 "Battery Power" = "Pil gücü";
 "Time" = "Süre";
@@ -490,9 +489,6 @@
 "Temperature" = "Sıcaklık";
 "Power adapter" = "Güç adaptörü";
 "Power" = "Güç";
-"Is charging" = "Şarj oluyor";
-"Time to discharge" = "Boşalmaya kalan süre";
-"Time to charge" = "Şarja kalan süre";
 "Calculating" = "Hesaplanıyor";
 "Fully charged" = "Tam dolu";
 "Low level notification" = "Düşük pil seviyesi bildirimi";
@@ -557,6 +553,20 @@
 "Plugged in" = "Prize takılı"; // gemma4:31b
 "Charging" = "Şarj oluyor"; // gemma4:31b
 "Level" = "Seviye"; // qwen3.8:27b
+"Discharging" = "Boşalıyor";
+"On power" = "Prizden çalışıyor";
+"Time left" = "%0 kaldı";
+"Time until full" = "%0 sonra dolu";
+"Level stays the same" = "Seviye değişmiyor";
+"Plugged in, but running on battery" = "Prize takılı ama pille çalışıyor";
+"Power runs the Mac and charges the battery" = "Güç, Mac’i çalıştırıyor ve pili dolduruyor";
+"The battery is resting" = "Pil dinleniyor";
+"Charger too weak, the battery helps out" = "Adaptör zayıf, pil destek oluyor";
+"Low battery, connect power" = "Pil düşük, güce bağlayın";
+"Not plugged in" = "Prize takılı değil";
+"Voltage, current, capacity, adapter" = "Voltaj, akım, kapasite, adaptör";
+"Adapter" = "Adaptör";
+"Using the most power" = "En çok güç kullananlar";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Kullanılabilir Bluetooth aygıtı yok";

@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "這將顯示在文字小工具中"; // qwen3.8:27b
 
 // Battery
-"Source" = "電源";
 "AC Power" = "交流電";
 "Battery Power" = "電池";
 "Time" = "時間";
@@ -490,9 +489,6 @@
 "Temperature" = "溫度";
 "Power adapter" = "電源供應器";
 "Power" = "功率";
-"Is charging" = "充電中";
-"Time to discharge" = "放電時間";
-"Time to charge" = "充電時間";
 "Calculating" = "計算中";
 "Fully charged" = "已充飽";
 "Low level notification" = "電量降到此值時";
@@ -555,8 +551,22 @@
 "On hold" = "暫停"; // gemma4:31b
 "On battery" = "使用電池"; // gemma4:31b
 "Plugged in" = "已連接"; // gemma4:31b
-"Charging" = "充電中"; // gemma4:31b
+"Charging" = "正在充電";
 "Level" = "等級"; // qwen3.8:27b
+"Discharging" = "正在放電";
+"On power" = "電源供電";
+"Time left" = "還能用 %0";
+"Time until full" = "%0後充飽";
+"Level stays the same" = "電量維持不變";
+"Plugged in, but running on battery" = "插著電源，但正在用電池";
+"Power runs the Mac and charges the battery" = "電源同時供 Mac 使用並為電池充電";
+"The battery is resting" = "電池在休息，不充也不放";
+"Charger too weak, the battery helps out" = "充電器功率不足，電池在補充";
+"Low battery, connect power" = "電量低，請接上電源";
+"Not plugged in" = "沒有插電源";
+"Voltage, current, capacity, adapter" = "電壓、電流、容量、電源供應器";
+"Adapter" = "電源";
+"Using the most power" = "最耗電的 App";
 
 // Bluetooth
 "No Bluetooth devices are available" = "沒有可用的藍牙裝置";

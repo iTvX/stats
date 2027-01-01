@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Toto bude viditeľné v textovom widgeti"; // qwen3.8:27b
 
 // Battery
-"Source" = "Zdroj";
 "AC Power" = "Napájanie zo siete";
 "Battery Power" = "Napájanie z batérie";
 "Time" = "Čas";
@@ -490,9 +489,6 @@
 "Temperature" = "Teplota";
 "Power adapter" = "Sieťový adaptér";
 "Power" = "Výkon";
-"Is charging" = "Nabíja sa";
-"Time to discharge" = "Čas do vybitia";
-"Time to charge" = "Čas do nabitia";
 "Calculating" = "Počítanie";
 "Fully charged" = "Plne nabité";
 "Low level notification" = "Upozornenie pri nízkej úrovni";
@@ -557,6 +553,20 @@
 "Plugged in" = "Pripojené"; // qwen3.8:27b
 "Charging" = "Nabíjanie"; // qwen3.8:27b
 "Level" = "Úroveň"; // qwen3.8:27b
+"Discharging" = "Vybíjanie";
+"On power" = "Zo siete";
+"Time left" = "Zostáva %0";
+"Time until full" = "Nabité o %0";
+"Level stays the same" = "Úroveň sa nemení";
+"Plugged in, but running on battery" = "Pripojené, ale beží na batérii";
+"Power runs the Mac and charges the battery" = "Adaptér napája Mac a nabíja batériu";
+"The battery is resting" = "Batéria odpočíva";
+"Charger too weak, the battery helps out" = "Adaptér je slabý, batéria pomáha";
+"Low battery, connect power" = "Slabá batéria, pripojte napájanie";
+"Not plugged in" = "Nepripojené";
+"Voltage, current, capacity, adapter" = "Napätie, prúd, kapacita, adaptér";
+"Adapter" = "Adaptér";
+"Using the most power" = "Najvyššia spotreba energie";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Nie sú k dispozícii žiadne zariadenia Bluetooth";

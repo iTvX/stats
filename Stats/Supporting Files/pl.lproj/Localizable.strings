@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Będzie to widoczne w widżecie tekstowym";
 
 // Battery
-"Source" = "Źródło";
 "AC Power" = "Sieć";
 "Battery Power" = "Bateria";
 "Time" = "Czas";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatura";
 "Power adapter" = "Zasilacz";
 "Power" = "Moc";
-"Is charging" = "Ładuje";
-"Time to discharge" = "Czas do rozładowania";
-"Time to charge" = "Czas do naładowania";
 "Calculating" = "Obliczanie";
 "Fully charged" = "W pełni naładowana";
 "Low level notification" = "Powiadomienie o niskim poziomie";
@@ -557,6 +553,20 @@
 "Plugged in" = "Podłączony";
 "Charging" = "Ładowanie";
 "Level" = "Poziom"; // qwen3.8:27b
+"Discharging" = "Rozładowywanie";
+"On power" = "Z zasilacza";
+"Time left" = "Zostało %0";
+"Time until full" = "Pełna za %0";
+"Level stays the same" = "Poziom się nie zmienia";
+"Plugged in, but running on battery" = "Podłączony, ale działa na baterii";
+"Power runs the Mac and charges the battery" = "Zasilacz zasila Maca i ładuje baterię";
+"The battery is resting" = "Bateria odpoczywa";
+"Charger too weak, the battery helps out" = "Zasilacz za słaby, bateria pomaga";
+"Low battery, connect power" = "Słaba bateria, podłącz zasilacz";
+"Not plugged in" = "Nie podłączono";
+"Voltage, current, capacity, adapter" = "Napięcie, prąd, pojemność, zasilacz";
+"Adapter" = "Zasilacz";
+"Using the most power" = "Zużywają najwięcej energii";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Brak dostępnych urządzeń Bluetooth";
