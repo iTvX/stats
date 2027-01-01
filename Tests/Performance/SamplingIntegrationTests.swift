@@ -1,6 +1,7 @@
 import AppKit
 import Kit
 import RAM
+import Sensors
 import XCTest
 
 final class SamplingIntegrationTests: XCTestCase {
@@ -15,6 +16,18 @@ final class SamplingIntegrationTests: XCTestCase {
         XCTAssertFalse(rows.isEmpty)
         XCTAssertLessThanOrEqual(rows.count, 8)
         XCTAssertTrue(rows.allSatisfy { $0.pid > 0 && $0.usage.isFinite && $0.usage >= 0 })
+    }
+    
+    func testLocalTemperatureMatchesTheFormattedValue() throws {
+        for unit in ["celsius", "fahrenheit"] {
+            Store.shared.set(key: "temperature_units", value: unit)
+            for step in -80...480 {
+                let json = #"{"key":"T","name":"T","value":\#(Double(step) / 4),"group":"CPU","type":"Temperature","platforms":[],"isComputed":false,"average":false}"#
+                let sensor = try JSONDecoder().decode(Sensor.self, from: Data(json.utf8))
+                let text = sensor.formattedMiniValue.replacingOccurrences(of: "°", with: "")
+                XCTAssertEqual(sensor.localValue, try XCTUnwrap(Double(text)), "\(sensor.value) \(unit)")
+            }
+        }
     }
     
     func testHangingProcessStopsAtTheTimeout() {

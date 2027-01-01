@@ -125,7 +125,7 @@ def run(products=None, only=None):
                 execute(TESTS / (suite + ".swift"), suite, [], options, app=True)
             execute(TESTS / "WidgetTests.swift", "WidgetPerformanceTests", [], options, app=True)
             execute(TESTS / "SamplingIntegrationTests.swift", "SamplingIntegrationTests", [],
-                    options + ["-framework", "RAM"], app=True)
+                    options + ["-framework", "RAM", "-framework", "Sensors"], app=True)
         if not executed_tests:
             raise RuntimeError("No matching test suites")
         print(f"Passed {executed_tests} tests", flush=True)
