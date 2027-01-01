@@ -21,6 +21,7 @@ public class LineChart: WidgetWrapper {
     private var colorState: SColor = .systemAccent
     private var historyCount: Int = 60
     private var scaleState: Scale = .none
+    private weak var settingsSection: PreferencesSection?
     
     private var chart: LineChartView = LineChartView(frame: NSRect(
         x: 0,
@@ -288,7 +289,7 @@ public class LineChart: WidgetWrapper {
         )
         self.frameSettingsView = frame
         
-        view.addArrangedSubview(PreferencesSection([
+        let section = PreferencesSection([
             PreferencesRow(localizedString("Label"), component: self.switchView(
                 action: #selector(self.toggleLabel),
                 state: self.labelState
@@ -308,7 +309,7 @@ public class LineChart: WidgetWrapper {
                 items: self.colors,
                 selected: self.colorState.key
             )),
-            PreferencesRow(localizedString("Colorize value"), component: self.switchView(
+            PreferencesRow(localizedString("Colorize value"), id: "valueColor", component: self.switchView(
                 action: #selector(self.toggleValueColor),
                 state: self.valueColorState
             )),
@@ -322,7 +323,10 @@ public class LineChart: WidgetWrapper {
                 items: Scale.allCases.filter({ $0 != .fixed }),
                 selected: self.scaleState.key
             ))
-        ]))
+        ])
+        section.setRowVisibility("valueColor", newState: self.valueState)
+        self.settingsSection = section
+        view.addArrangedSubview(section)
         
         return view
     }
@@ -362,6 +366,7 @@ public class LineChart: WidgetWrapper {
     @objc private func toggleValue(_ sender: NSControl) {
         self.valueState = controlState(sender)
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_value", value: self.valueState)
+        self.settingsSection?.setRowVisibility("valueColor", newState: self.valueState)
         self.display()
     }
     
