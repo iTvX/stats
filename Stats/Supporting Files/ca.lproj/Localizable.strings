@@ -90,6 +90,7 @@
 "Uninstall" = "Desinstal·lar"; // translategemma:4b
 "Uninstalling…" = "S’està desinstal·lant…";
 "Could not confirm automatic fan control" = "No s’ha pogut confirmar el control automàtic dels ventiladors";
+"Reopen Stats to retry the fan helper update." = "Torna a obrir Stats per tornar a provar d’actualitzar l’assistent dels ventiladors.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Pot ser que els ventiladors encara estiguin en mode manual. Vols desinstal·lar l’ajudant del ventilador igualment?";
 "Could not uninstall fan helper" = "No s’ha pogut desinstal·lar l’ajudant del ventilador";
 "1 sec" = "1 s"; // gemma4:31b
@@ -252,6 +253,11 @@
 "Custom..." = "Personalitzat...";
 "Icon widget" = "Widget d'icona";
 "Animate icon" = "Anima la icona";
+"Date widget" = "Data";
+"Weekday" = "Dia de la setmana";
+"Hidden" = "Ocult";
+"Above" = "A sobre";
+"Below" = "A sota";
 
 // Module Kit
 "Open module settings" = "Obre la configuració del mòdul";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Eliminar el rellotge seleccionat"; // gemma4:31b
 "Help with datetime format" = "Ajuda amb el format de data i hora"; // translategemma:4b
 "Sync with NTP server" = "Sincronització amb el servidor NTP"; // gemma4:31b
+"Clock to show" = "Rellotge a mostrar";
 "Previous month" = "Mes anterior"; // gemma4:31b
 "Next month" = "El proper mes"; // gemma4:31b
 

@@ -90,6 +90,7 @@
 "Uninstall" = "ถอนการติดตั้ง"; // translategemma:4b
 "Uninstalling…" = "กำลังถอนการติดตั้ง…";
 "Could not confirm automatic fan control" = "ไม่สามารถยืนยันได้ว่าพัดลมอยู่ในโหมดควบคุมอัตโนมัติ";
+"Reopen Stats to retry the fan helper update." = "เปิด Stats อีกครั้งเพื่อลองอัปเดตตัวช่วยควบคุมพัดลมอีกครั้ง";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "พัดลมอาจยังอยู่ในโหมดควบคุมด้วยตนเอง ต้องการลบตัวช่วยพัดลมต่อไปหรือไม่";
 "Could not uninstall fan helper" = "ไม่สามารถถอนการติดตั้งตัวช่วยพัดลมได้";
 "1 sec" = "1 วินาที"; // translategemma:4b
@@ -252,6 +253,11 @@
 "Custom..." = "กำหนดเอง...";
 "Icon widget" = "วิดเจ็ตไอคอน";
 "Animate icon" = "แสดงภาพเคลื่อนไหวไอคอน";
+"Date widget" = "วันที่";
+"Weekday" = "วันในสัปดาห์";
+"Hidden" = "ซ่อน";
+"Above" = "ด้านบน";
+"Below" = "ด้านล่าง";
 
 // Module Kit
 "Open module settings" = "เปิดการตั้งค่าโมดูล";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "ลบนาฬิกาที่เลือก"; // translategemma:4b
 "Help with datetime format" = "ความช่วยเหลือเกี่ยวกับรูปแบบวันที่และเวลา"; // gemma4:31b
 "Sync with NTP server" = "ซิงค์กับเซิร์ฟเวอร์ NTP"; // translategemma:4b
+"Clock to show" = "นาฬิกาที่จะแสดง";
 "Previous month" = "เดือนก่อนหน้า"; // gemma4:31b
 "Next month" = "เดือนถัดไป"; // gemma4:31b
 

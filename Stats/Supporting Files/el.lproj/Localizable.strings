@@ -90,6 +90,7 @@
 "Uninstall" = "Απεγκατάσταση"; // gemma4:31b
 "Uninstalling…" = "Απεγκατάσταση σε εξέλιξη…";
 "Could not confirm automatic fan control" = "Δεν ήταν δυνατή η επιβεβαίωση του αυτόματου ελέγχου των ανεμιστήρων";
+"Reopen Stats to retry the fan helper update." = "Ανοίξτε ξανά το Stats για να δοκιμάσετε πάλι να ενημερώσετε το βοηθητικό πρόγραμμα ανεμιστήρων.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Οι ανεμιστήρες ενδέχεται να παραμένουν σε χειροκίνητη λειτουργία. Θέλετε να αφαιρέσετε το βοηθητικό πρόγραμμα των ανεμιστήρων ούτως ή άλλως;";
 "Could not uninstall fan helper" = "Δεν ήταν δυνατή η απεγκατάσταση του βοηθητικού προγράμματος των ανεμιστήρων";
 "1 sec" = "1 δευτ"; // gemma4:31b
@@ -252,6 +253,11 @@
 "Custom..." = "Προσαρμοσμένο...";
 "Icon widget" = "Widget εικονιδίου";
 "Animate icon" = "Κίνηση εικονιδίου";
+"Date widget" = "Ημερομηνία";
+"Weekday" = "Ημέρα της εβδομάδας";
+"Hidden" = "Κρυφή";
+"Above" = "Πάνω";
+"Below" = "Κάτω";
 
 // Module Kit
 "Open module settings" = "Άνοιγμα ρυθμίσεων ενότητας";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Διαγραφή επιλεγμένου ρολογιού"; // gemma4:31b
 "Help with datetime format" = "Βοήθεια για τη μορφή ημερομηνίας και ώρας"; // gemma4:31b
 "Sync with NTP server" = "Συγχρονισμός με διακομιστή NTP"; // gemma4:31b
+"Clock to show" = "Ρολόι προς εμφάνιση";
 "Previous month" = "Προηγούμενος μήνας"; // gemma4:31b
 "Next month" = "Επόμενος μήνας"; // gemma4:31b
 

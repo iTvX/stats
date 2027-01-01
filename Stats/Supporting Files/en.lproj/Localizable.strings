@@ -90,6 +90,7 @@
 "Uninstall" = "Uninstall";
 "Uninstalling…" = "Uninstalling…";
 "Could not confirm automatic fan control" = "Could not confirm automatic fan control";
+"Reopen Stats to retry the fan helper update." = "Reopen Stats to retry the fan helper update.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Fans may still be in manual mode. Remove the fan helper anyway?";
 "Could not uninstall fan helper" = "Could not uninstall fan helper";
 "1 sec" = "1 sec";
@@ -252,6 +253,11 @@
 "Custom..." = "Custom...";
 "Icon widget" = "Icon widget";
 "Animate icon" = "Animate icon";
+"Date widget" = "Date";
+"Weekday" = "Weekday";
+"Hidden" = "Hidden";
+"Above" = "Above";
+"Below" = "Below";
 
 // Module Kit
 "Open module settings" = "Open module settings";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Delete selected clock";
 "Help with datetime format" = "Help with datetime format";
 "Sync with NTP server" = "Sync with NTP server";
+"Clock to show" = "Clock to show";
 "Previous month" = "Previous month";
 "Next month" = "Next month";
 

@@ -90,6 +90,7 @@
 "Uninstall" = "Odstrani";
 "Uninstalling…" = "Odstranjevanje…";
 "Could not confirm automatic fan control" = "Samodejnega krmiljenja ventilatorjev ni bilo mogoče potrditi";
+"Reopen Stats to retry the fan helper update." = "Znova odprite Stats, da znova poskusite posodobiti pomočnika za ventilatorje.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Ventilatorji so morda še vedno v ročnem načinu. Ali želite pomočnika za ventilatorje vseeno odstraniti?";
 "Could not uninstall fan helper" = "Pomočnika za ventilatorje ni bilo mogoče odstraniti";
 "1 sec" = "1 sek"; // gemma4:31b
@@ -252,6 +253,11 @@
 "Custom..." = "Po meri...";
 "Icon widget" = "Ikona";
 "Animate icon" = "Animiraj ikono";
+"Date widget" = "Datum";
+"Weekday" = "Dan v tednu";
+"Hidden" = "Skrit";
+"Above" = "Zgoraj";
+"Below" = "Spodaj";
 
 // Module Kit
 "Open module settings" = "Odpri nastavitve modula";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Izbriši izbrano uro"; // gemma4:31b
 "Help with datetime format" = "Pomoč pri formatu datuma in časa"; // gemma4:31b
 "Sync with NTP server" = "Sinhronizacija z NTP strežnikom"; // translategemma:4b
+"Clock to show" = "Ura za prikaz";
 "Previous month" = "Prejšnji mesec"; // gemma4:31b
 "Next month" = "Naslednji mesec"; // gemma4:31b
 

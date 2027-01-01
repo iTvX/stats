@@ -90,6 +90,7 @@
 "Uninstall" = "Avinstaller"; // gemma4:31b
 "Uninstalling…" = "Avinstallerer…";
 "Could not confirm automatic fan control" = "Kunne ikke bekrefte at viftene styres automatisk";
+"Reopen Stats to retry the fan helper update." = "Åpne Stats igjen for å prøve å oppdatere viftehjelperen på nytt.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Viftene kan fortsatt være i manuell modus. Vil du fjerne viftehjelperen likevel?";
 "Could not uninstall fan helper" = "Kunne ikke avinstallere viftehjelperen";
 "1 sec" = "1 sek"; // gemma4:31b
@@ -252,6 +253,11 @@
 "Custom..." = "Tilpasset...";
 "Icon widget" = "Ikonwidget";
 "Animate icon" = "Animer ikonet";
+"Date widget" = "Dato";
+"Weekday" = "Ukedag";
+"Hidden" = "Skjult";
+"Above" = "Over";
+"Below" = "Under";
 
 // Module Kit
 "Open module settings" = "Åpne modulinnstillinger";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Slett valgt klokke"; // translategemma:4b
 "Help with datetime format" = "Hjelp med dato- og tidsformat"; // gemma4:31b
 "Sync with NTP server" = "Synkronisering med NTP-server"; // gemma4:31b
+"Clock to show" = "Klokke som skal vises";
 "Previous month" = "Forrige måned"; // gemma4:31b
 "Next month" = "Neste måned"; // gemma4:31b
 

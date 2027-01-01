@@ -90,6 +90,7 @@
 "Uninstall" = "제거"; // translategemma:4b
 "Uninstalling…" = "제거 중…";
 "Could not confirm automatic fan control" = "팬이 자동으로 제어되는지 확인할 수 없습니다";
+"Reopen Stats to retry the fan helper update." = "Stats를 다시 열어 팬 도우미 업데이트를 다시 시도하세요.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "팬이 아직 수동 모드일 수 있습니다. 그래도 팬 헬퍼를 제거하시겠습니까?";
 "Could not uninstall fan helper" = "팬 헬퍼를 제거할 수 없습니다";
 "1 sec" = "1초";
@@ -252,6 +253,11 @@
 "Custom..." = "사용자 지정...";
 "Icon widget" = "아이콘 위젯";
 "Animate icon" = "아이콘 애니메이션 표시";
+"Date widget" = "날짜";
+"Weekday" = "요일";
+"Hidden" = "숨김";
+"Above" = "위";
+"Below" = "아래";
 
 // Module Kit
 "Open module settings" = "모듈 설정 열기";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "선택한 시계 삭제"; // gemma4:31b
 "Help with datetime format" = "날짜 및 시간 형식 도움말"; // gemma4:31b
 "Sync with NTP server" = "NTP 서버와 동기화"; // translategemma:4b
+"Clock to show" = "표시할 시계";
 "Previous month" = "지난달"; // gemma4:31b
 "Next month" = "다음 달"; // gemma4:31b
 

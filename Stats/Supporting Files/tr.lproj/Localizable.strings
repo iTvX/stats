@@ -90,6 +90,7 @@
 "Uninstall" = "Kaldır";
 "Uninstalling…" = "Kaldırılıyor…";
 "Could not confirm automatic fan control" = "Otomatik fan denetimi doğrulanamadı";
+"Reopen Stats to retry the fan helper update." = "Fan yardımcısını güncellemeyi yeniden denemek için Stats’ı tekrar açın.";
 "Fans may still be in manual mode. Remove the fan helper anyway?" = "Fanlar hâlâ elle denetim modunda olabilir. Fan yardımcısı yine de kaldırılsın mı?";
 "Could not uninstall fan helper" = "Fan yardımcısı kaldırılamadı";
 "1 sec" = "1 sn";
@@ -252,6 +253,11 @@
 "Custom..." = "Özel...";
 "Icon widget" = "Simge widget'ı";
 "Animate icon" = "Simge animasyonu";
+"Date widget" = "Tarih";
+"Weekday" = "Haftanın günü";
+"Hidden" = "Gizli";
+"Above" = "Üstte";
+"Below" = "Altta";
 
 // Module Kit
 "Open module settings" = "Modül ayarlarını aç";
@@ -529,6 +535,7 @@
 "Delete selected clock" = "Seçili saati sil";
 "Help with datetime format" = "Tarih ve saat biçimi hakkında yardım";
 "Sync with NTP server" = "NTP sunucusuyla eşzamanla"; // gemma4:31b
+"Clock to show" = "Gösterilecek saat";
 "Previous month" = "Önceki ay"; // gemma4:31b
 "Next month" = "Sonraki ay"; // gemma4:31b
 
