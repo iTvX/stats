@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Αυτό θα είναι ορατό στο ουίτζετ κειμένου"; // qwen3.8:27b
 
 // Battery
-"Source" = "Πηγή";
 "AC Power" = "Εναλλασσόμενο Ρεύμα";
 "Battery Power" = "Πηγή Μπαταρίας";
 "Time" = "Χρόνος";
@@ -490,9 +489,6 @@
 "Temperature" = "Θερμοκρασία";
 "Power adapter" = "Προσαρμογέας τροφοδοσίας"; // gemma4:31b
 "Power" = "Ισχύς";
-"Is charging" = "Σε φόρτιση";
-"Time to discharge" = "Χρόνος αποφόρτισης";
-"Time to charge" = "Χρόνος φόρτισης";
 "Calculating" = "Υπολογίζεται";
 "Fully charged" = "Πλήρως φορτισμένη";
 "Low level notification" = "Ειδοποίηση χαμηλού επιπέδου μπαταρίας";
@@ -557,6 +553,20 @@
 "Plugged in" = "Συνδεδεμένο"; // gemma4:31b
 "Charging" = "Φόρτιση"; // gemma4:31b
 "Level" = "Επίπεδο"; // qwen3.8:27b
+"Discharging" = "Αποφόρτιση";
+"On power" = "Στο ρεύμα";
+"Time left" = "Απομένουν %0";
+"Time until full" = "Πλήρης σε %0";
+"Level stays the same" = "Η στάθμη μένει ίδια";
+"Plugged in, but running on battery" = "Στην πρίζα, αλλά με χρήση μπαταρίας";
+"Power runs the Mac and charges the battery" = "Το ρεύμα τροφοδοτεί Mac και μπαταρία";
+"The battery is resting" = "Η μπαταρία ξεκουράζεται";
+"Charger too weak, the battery helps out" = "Αδύναμος φορτιστής, βοηθά η μπαταρία";
+"Low battery, connect power" = "Χαμηλή μπαταρία, συνδέστε φορτιστή";
+"Not plugged in" = "Εκτός πρίζας";
+"Voltage, current, capacity, adapter" = "Τάση, ρεύμα, χωρητικότητα, φορτιστής";
+"Adapter" = "Ρεύμα";
+"Using the most power" = "Μεγαλύτερη κατανάλωση";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Καμία συσκευή Bluetooth δεν είναι διαθέσιμη";

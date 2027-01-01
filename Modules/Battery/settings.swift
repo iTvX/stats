@@ -63,7 +63,7 @@ internal class Settings: NSStackView, Settings_v, NSTextFieldDelegate {
     
     private let title: String
     
-    private var numberOfProcesses: Int = 8
+    private var numberOfProcesses: Int = 3
     private var timeFormat: String = "short"
     private var textValue: String = "$battery.power"
     

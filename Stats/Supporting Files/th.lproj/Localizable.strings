@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "สิ่งนี้จะมองเห็นได้ในวิดเจ็ตข้อความ"; // qwen3.8:27b
 
 // Battery
-"Source" = "แหล่งที่มา";
 "AC Power" = "พลังงาน AC";
 "Battery Power" = "พลังงานแบตเตอรี่";
 "Time" = "เวลา";
@@ -490,9 +489,6 @@
 "Temperature" = "อุณหภูมิ";
 "Power adapter" = "อะแดปเตอร์ไฟ";
 "Power" = "พลังงาน";
-"Is charging" = "กำลังชาร์จ";
-"Time to discharge" = "เวลาจนแบตเตอรี่หมด";
-"Time to charge" = "เวลาในการชาร์จ";
 "Calculating" = "การคำนวณ";
 "Fully charged" = "เต็มแล้ว";
 "Low level notification" = "การแจ้งเตือนระดับต่ำ";
@@ -557,6 +553,20 @@
 "Plugged in" = "เสียบปลั๊กอยู่"; // gemma4:31b
 "Charging" = "กำลังชาร์จ"; // gemma4:31b
 "Level" = "ระดับ"; // qwen3.8:27b
+"Discharging" = "กำลังใช้แบตเตอรี่";
+"On power" = "ใช้ไฟบ้าน";
+"Time left" = "เหลือ %0";
+"Time until full" = "เต็มในอีก %0";
+"Level stays the same" = "ระดับแบตเตอรี่คงที่";
+"Plugged in, but running on battery" = "เสียบปลั๊กอยู่ แต่กำลังใช้แบตเตอรี่";
+"Power runs the Mac and charges the battery" = "ไฟบ้านจ่ายให้ Mac และชาร์จแบตเตอรี่";
+"The battery is resting" = "แบตเตอรี่กำลังพัก";
+"Charger too weak, the battery helps out" = "ที่ชาร์จกำลังไฟไม่พอ แบตเตอรี่ช่วยจ่าย";
+"Low battery, connect power" = "แบตเตอรี่เหลือน้อย โปรดเสียบปลั๊ก";
+"Not plugged in" = "ไม่ได้เสียบปลั๊ก";
+"Voltage, current, capacity, adapter" = "แรงดัน กระแส ความจุ อะแดปเตอร์";
+"Adapter" = "ไฟบ้าน";
+"Using the most power" = "ใช้พลังงานมากที่สุด";
 
 // Bluetooth
 "No Bluetooth devices are available" = "ไม่มีอุปกรณ์ Bluetooth ที่ใช้งานได้";

@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Acesta va fi vizibil în widgetul de text"; // qwen3.8:27b
 
 // Battery
-"Source" = "Sursă";
 "AC Power" = "Alimentare AC"; // gemma4:31b
 "Battery Power" = "Puterea bateriei"; // gemma4:31b
 "Time" = "Timp";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatură";
 "Power adapter" = "Adaptor de putere prin cablu";
 "Power" = "Putere";
-"Is charging" = "Se încarcă";
-"Time to discharge" = "Timp până la descărcare";
-"Time to charge" = "Timp până la încărcare";
 "Calculating" = "Se calculează";
 "Fully charged" = "Încărcat complet";
 "Low level notification" = "Notificație de nivel scăzut";
@@ -557,6 +553,20 @@
 "Plugged in" = "Conectat"; // gemma4:31b
 "Charging" = "Încărcare"; // gemma4:31b
 "Level" = "Nivel"; // qwen3.8:27b
+"Discharging" = "Descărcare";
+"On power" = "La priză";
+"Time left" = "Încă %0";
+"Time until full" = "Plină în %0";
+"Level stays the same" = "Nivelul rămâne același";
+"Plugged in, but running on battery" = "Conectat, dar folosește bateria";
+"Power runs the Mac and charges the battery" = "Priza alimentează Mac-ul și bateria";
+"The battery is resting" = "Bateria este în repaus";
+"Charger too weak, the battery helps out" = "Încărcător slab, bateria ajută";
+"Low battery, connect power" = "Baterie descărcată, conectați încărcătorul";
+"Not plugged in" = "Neconectat";
+"Voltage, current, capacity, adapter" = "Tensiune, curent, capacitate, adaptor";
+"Adapter" = "Adaptor";
+"Using the most power" = "Cel mai mare consum";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Nu sunt disponibile dispozitive Bluetooth"; // gemma4:31b

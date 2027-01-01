@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Гэта будзе бачна ў тэкставым віджэце";
 
 // Battery
-"Source" = "Крыніца";
 "AC Power" = "Ад сеткі";
 "Battery Power" = "Ад акумулятара";
 "Time" = "Час";
@@ -490,9 +489,6 @@
 "Temperature" = "Тэмпература";
 "Power adapter" = "Адаптар сілкавання";
 "Power" = "Магутнасць";
-"Is charging" = "Зараджаецца";
-"Time to discharge" = "Час да разрадкі";
-"Time to charge" = "Час да зарадкі";
 "Calculating" = "Разлік";
 "Fully charged" = "Цалкам зараджаны";
 "Low level notification" = "Апавяшчэнне пра нізкі ўзровень";
@@ -557,6 +553,20 @@
 "Plugged in" = "Падлучаны";
 "Charging" = "Зарадка";
 "Level" = "Узровень";
+"Discharging" = "Разрадка";
+"On power" = "Ад сеткі";
+"Time left" = "Засталося %0";
+"Time until full" = "Поўная праз %0";
+"Level stays the same" = "Зарад не змяняецца";
+"Plugged in, but running on battery" = "Падлучаны, але працуе ад батарэі";
+"Power runs the Mac and charges the battery" = "Сетка сілкуе Mac і зараджае батарэю";
+"The battery is resting" = "Батарэя адпачывае";
+"Charger too weak, the battery helps out" = "Слабы адаптар, батарэя дапамагае";
+"Low battery, connect power" = "Нізкі зарад, падлучыце сілкаванне";
+"Not plugged in" = "Не падлучаны";
+"Voltage, current, capacity, adapter" = "Напружанне, ток, ёмістасць, адаптар";
+"Adapter" = "Сетка";
+"Using the most power" = "Найбольш энергіі";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Няма даступных прылад Bluetooth";

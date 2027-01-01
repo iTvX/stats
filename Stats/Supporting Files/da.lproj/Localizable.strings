@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Dette vil være synligt i tekstwidgeten"; // qwen3.8:27b
 
 // Battery
-"Source" = "Kilde";
 "AC Power" = "Strøm fra AC";
 "Battery Power" = "Strøm fra batteri";
 "Time" = "Tid";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatur";
 "Power adapter" = "Strømforsyning";
 "Power" = "Strøm";
-"Is charging" = "Oplader";
-"Time to discharge" = "Tid til afladning";
-"Time to charge" = "Tid til opladning";
 "Calculating" = "Udregner";
 "Fully charged" = "Fuldt opladt";
 "Low level notification" = "Notifikation om lavt niveau";
@@ -557,6 +553,20 @@
 "Plugged in" = "Tilsluttet"; // qwen3.8:27b
 "Charging" = "Opladning"; // qwen3.8:27b
 "Level" = "Niveau"; // qwen3.8:27b
+"Discharging" = "Afladning";
+"On power" = "På netstrøm";
+"Time left" = "%0 tilbage";
+"Time until full" = "Fuld om %0";
+"Level stays the same" = "Niveauet er uændret";
+"Plugged in, but running on battery" = "Tilsluttet, men kører på batteri";
+"Power runs the Mac and charges the battery" = "Strømmen driver Mac og oplader batteriet";
+"The battery is resting" = "Batteriet hviler";
+"Charger too weak, the battery helps out" = "Opladeren er for svag, batteriet hjælper";
+"Low battery, connect power" = "Lavt batteri, tilslut strøm";
+"Not plugged in" = "Ikke tilsluttet";
+"Voltage, current, capacity, adapter" = "Spænding, strøm, kapacitet, adapter";
+"Adapter" = "Adapter";
+"Using the most power" = "Bruger mest strøm";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Ingen tilgængelige Bluetoothenheder";

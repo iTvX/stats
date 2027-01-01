@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Ez látható lesz a szöveges widgeten"; // qwen3.8:27b
 
 // Battery
-"Source" = "Forrás";
 "AC Power" = "Hálózati tápellátás";
 "Battery Power" = "Akkumulátor tápellátás";
 "Time" = "Időtartam";
@@ -490,9 +489,6 @@
 "Temperature" = "Hőmérséklet";
 "Power adapter" = "Tápellátás";
 "Power" = "Teljesítmény";
-"Is charging" = "Jelenleg tölt";
-"Time to discharge" = "Idő a lemerülésig";
-"Time to charge" = "Idő a feltöltésig";
 "Calculating" = "Kiszámítás";
 "Fully charged" = "Teljesen feltöltve";
 "Low level notification" = "Alacsony töltöttség értesítés";
@@ -557,6 +553,20 @@
 "Plugged in" = "Csatlakoztatva"; // gemma4:31b
 "Charging" = "Töltés"; // gemma4:31b
 "Level" = "Szint"; // qwen3.8:27b
+"Discharging" = "Merülés";
+"On power" = "Hálózatról";
+"Time left" = "Még %0";
+"Time until full" = "Tele: %0 múlva";
+"Level stays the same" = "A töltöttség nem változik";
+"Plugged in, but running on battery" = "Csatlakoztatva, de akkumulátorról megy";
+"Power runs the Mac and charges the battery" = "A hálózat hajtja a Macet és tölti az akkut";
+"The battery is resting" = "Az akkumulátor pihen";
+"Charger too weak, the battery helps out" = "Gyenge töltő, az akkumulátor besegít";
+"Low battery, connect power" = "Alacsony töltöttség, csatlakoztassa a töltőt";
+"Not plugged in" = "Nincs csatlakoztatva";
+"Voltage, current, capacity, adapter" = "Feszültség, áram, kapacitás, töltő";
+"Adapter" = "Töltő";
+"Using the most power" = "Legnagyobb fogyasztók";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Nincs elérhető Bluetooth eszköz";

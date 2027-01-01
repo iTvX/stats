@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Това ще бъде видимо в текстовия виджет"; // qwen3.8:27b
 
 // Battery
-"Source" = "Източник";
 "AC Power" = "Мрежно захранване";
 "Battery Power" = "Батерия";
 "Time" = "Време";
@@ -490,9 +489,6 @@
 "Temperature" = "Температура";
 "Power adapter" = "Зарядно";
 "Power" = "Мощност";
-"Is charging" = "Зарежда се";
-"Time to discharge" = "Време до пълно разреждане";
-"Time to charge" = "Време до пълен заряд";
 "Calculating" = "Пресмята се";
 "Fully charged" = "Пълен заряд";
 "Low level notification" = "Известие за ниско ниво на батерията";
@@ -557,6 +553,20 @@
 "Plugged in" = "Свързан"; // gemma4:31b
 "Charging" = "Зареждане"; // gemma4:31b
 "Level" = "Ниво"; // qwen3.8:27b
+"Discharging" = "Разреждане";
+"On power" = "На захранване";
+"Time left" = "Остават %0";
+"Time until full" = "Пълна след %0";
+"Level stays the same" = "Нивото не се променя";
+"Plugged in, but running on battery" = "Свързан, но работи на батерия";
+"Power runs the Mac and charges the battery" = "Захранва Mac и зарежда батерията";
+"The battery is resting" = "Батерията почива";
+"Charger too weak, the battery helps out" = "Слабо зарядно, батерията помага";
+"Low battery, connect power" = "Слаба батерия, включете зарядното";
+"Not plugged in" = "Не е свързан";
+"Voltage, current, capacity, adapter" = "Напрежение, ток, капацитет, зарядно";
+"Adapter" = "Зарядно";
+"Using the most power" = "Най-голям разход на енергия";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Няма налични Bluetooth устройства";

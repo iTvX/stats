@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Điều này sẽ hiển thị trong widget văn bản"; // qwen3.8:27b
 
 // Battery
-"Source" = "Nguồn";
 "AC Power" = "Nguồn AC";
 "Battery Power" = "Nguồn pin";
 "Time" = "Thời gian";
@@ -490,9 +489,6 @@
 "Temperature" = "Nhiệt độ";
 "Power adapter" = "Bộ chuyển đổi nguồn";
 "Power" = "Nguồn điện";
-"Is charging" = "Đang sạc";
-"Time to discharge" = "Thời gian sử dụng còn lại";
-"Time to charge" = "Thời gian để sạc đầy";
 "Calculating" = "Đang tính toán";
 "Fully charged" = "Đã sạc đầy";
 "Low level notification" = "Thông báo pin yếu";
@@ -557,6 +553,20 @@
 "Plugged in" = "Đã kết nối"; // gemma4:31b
 "Charging" = "Đang sạc"; // gemma4:31b
 "Level" = "Mức"; // qwen3.8:27b
+"Discharging" = "Đang xả pin";
+"On power" = "Dùng nguồn điện";
+"Time left" = "Còn %0";
+"Time until full" = "Đầy sau %0";
+"Level stays the same" = "Mức pin giữ nguyên";
+"Plugged in, but running on battery" = "Đã cắm sạc nhưng đang dùng pin";
+"Power runs the Mac and charges the battery" = "Nguồn điện cấp cho Mac và sạc pin";
+"The battery is resting" = "Pin đang nghỉ";
+"Charger too weak, the battery helps out" = "Bộ sạc yếu, pin đang hỗ trợ";
+"Low battery, connect power" = "Pin yếu, hãy cắm sạc";
+"Not plugged in" = "Chưa cắm sạc";
+"Voltage, current, capacity, adapter" = "Điện áp, dòng điện, dung lượng, bộ sạc";
+"Adapter" = "Bộ sạc";
+"Using the most power" = "Dùng nhiều điện nhất";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Không có thiết bị Bluetooth nào khả dụng";

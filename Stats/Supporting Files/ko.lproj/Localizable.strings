@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "이것은 텍스트 위젯에 표시됩니다"; // qwen3.8:27b
 
 // Battery
-"Source" = "공급원";
 "AC Power" = "AC 전원";
 "Battery Power" = "배터리 전원";
 "Time" = "시간";
@@ -490,9 +489,6 @@
 "Temperature" = "온도";
 "Power adapter" = "전원 어댑터";
 "Power" = "전력";
-"Is charging" = "충전 중";
-"Time to discharge" = "방전 시간";
-"Time to charge" = "충전 시간";
 "Calculating" = "계산 중";
 "Fully charged" = "완전히 충전됨";
 "Low level notification" = "낮은 수준 알림";
@@ -557,6 +553,20 @@
 "Plugged in" = "전원 연결됨"; // gemma4:31b
 "Charging" = "충전 중"; // gemma4:31b
 "Level" = "레벨"; // qwen3.8:27b
+"Discharging" = "방전 중";
+"On power" = "전원 사용 중";
+"Time left" = "%0 남음";
+"Time until full" = "%0 후 완충";
+"Level stays the same" = "잔량이 그대로 유지됨";
+"Plugged in, but running on battery" = "전원이 연결됐지만 배터리로 작동 중";
+"Power runs the Mac and charges the battery" = "전원으로 Mac 작동 및 배터리 충전 중";
+"The battery is resting" = "배터리가 쉬는 중";
+"Charger too weak, the battery helps out" = "충전기 출력이 부족해 배터리가 보조 중";
+"Low battery, connect power" = "배터리 부족, 전원을 연결하세요";
+"Not plugged in" = "전원이 연결되지 않음";
+"Voltage, current, capacity, adapter" = "전압, 전류, 용량, 어댑터";
+"Adapter" = "전원";
+"Using the most power" = "전력을 많이 쓰는 앱";
 
 // Bluetooth
 "No Bluetooth devices are available" = "사용 가능한 블루투스 장치가 없습니다";

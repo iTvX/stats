@@ -90,6 +90,7 @@ def run(products=None, only=None):
         execute(TESTS / "ChartHistoryTests.swift", "ChartHistoryTests", [
             ROOT / "Kit/plugins/ChartHistoryBuffer.swift",
         ])
+        execute(TESTS / "BatteryPowerTests.swift", "BatteryPowerTests", [ROOT / "Modules/Battery/power.swift"])
         # The disk models and the activity reader, compiled with stand-ins for Kit.
         source = (ROOT / "Modules/Disk/main.swift").read_text()
         reader = (ROOT / "Modules/Disk/readers.swift").read_text()

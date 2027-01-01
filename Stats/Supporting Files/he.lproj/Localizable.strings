@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "זה יתראה בוידג'ט הטקסט"; // qwen3.8:27b
 
 // Battery
-"Source" = "מקור";
 "AC Power" = "מטען";
 "Battery Power" = "הספק בטרייה";
 "Time" = "זמן";
@@ -490,9 +489,6 @@
 "Temperature" = "טמפרטורה";
 "Power adapter" = "מטען";
 "Power" = "מתח";
-"Is charging" = "מטעין";
-"Time to discharge" = "זמן לפריקה";
-"Time to charge" = "זמן להטענה";
 "Calculating" = "מחשב";
 "Fully charged" = "טעון במלואה";
 "Low level notification" = "התראה ברמה נמוכה";
@@ -557,6 +553,20 @@
 "Plugged in" = "מחובר"; // gemma4:31b
 "Charging" = "טעינה"; // gemma4:31b
 "Level" = "רמה"; // qwen3.8:27b
+"Discharging" = "פריקה";
+"On power" = "מחובר לחשמל";
+"Time left" = "נותרו %0";
+"Time until full" = "מלאה בעוד %0";
+"Level stays the same" = "הרמה לא משתנה";
+"Plugged in, but running on battery" = "מחובר, אבל פועל על הסוללה";
+"Power runs the Mac and charges the battery" = "החשמל מפעיל את ה-Mac וטוען את הסוללה";
+"The battery is resting" = "הסוללה במנוחה";
+"Charger too weak, the battery helps out" = "המטען חלש, הסוללה עוזרת";
+"Low battery, connect power" = "סוללה חלשה, חבר את המטען";
+"Not plugged in" = "לא מחובר לחשמל";
+"Voltage, current, capacity, adapter" = "מתח, זרם, קיבולת, מטען";
+"Adapter" = "חשמל";
+"Using the most power" = "צורכים הכי הרבה חשמל";
 
 // Bluetooth
 "No Bluetooth devices are available" = "לא קיימים מכשירים בלוטות׳ זמינים";

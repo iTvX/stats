@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Это будет видно в текстовом виджете"; // qwen3.8:27b
 
 // Battery
-"Source" = "Источник";
 "AC Power" = "Сетевое питание";
 "Battery Power" = "Аккумулятор";
 "Time" = "Время";
@@ -490,9 +489,6 @@
 "Temperature" = "Температура";
 "Power adapter" = "Блок питания";
 "Power" = "Мощность";
-"Is charging" = "Заряжается";
-"Time to discharge" = "Время до разрядки";
-"Time to charge" = "Время до зарядки";
 "Calculating" = "Вычисления";
 "Fully charged" = "Полностью заряжена";
 "Low level notification" = "Сообщение о низком уровне заряда";
@@ -557,6 +553,20 @@
 "Plugged in" = "Подключено"; // qwen3.8:27b
 "Charging" = "Зарядка"; // qwen3.8:27b
 "Level" = "Уровень"; // qwen3.8:27b
+"Discharging" = "Разрядка";
+"On power" = "От сети";
+"Time left" = "Осталось %0";
+"Time until full" = "Полная через %0";
+"Level stays the same" = "Заряд не меняется";
+"Plugged in, but running on battery" = "Подключено, но работает от батареи";
+"Power runs the Mac and charges the battery" = "Сеть питает Mac и заряжает батарею";
+"The battery is resting" = "Батарея отдыхает";
+"Charger too weak, the battery helps out" = "Блок питания слаб, батарея помогает";
+"Low battery, connect power" = "Низкий заряд, подключите питание";
+"Not plugged in" = "Не подключено";
+"Voltage, current, capacity, adapter" = "Напряжение, ток, ёмкость, адаптер";
+"Adapter" = "Сеть";
+"Using the most power" = "Больше всего энергии";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Нет доступных устройств Bluetooth";

@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "これはテキストウィジェットに表示されます"; // qwen3.8:27b
 
 // Battery
-"Source" = "電源";
 "AC Power" = "電源アダプタ";
 "Battery Power" = "バッテリー";
 "Time" = "バッテリー残り時間";
@@ -490,9 +489,6 @@
 "Temperature" = "温度";
 "Power adapter" = "電源アダプタ";
 "Power" = "電力";
-"Is charging" = "充電中";
-"Time to discharge" = "バッテリー残り時間";
-"Time to charge" = "充電完了までの時間";
 "Calculating" = "計算中";
 "Fully charged" = "フル充電済み";
 "Low level notification" = "バッテリー残量低下の通知";
@@ -557,6 +553,20 @@
 "Plugged in" = "電源接続済み"; // gemma4:31b
 "Charging" = "充電中"; // gemma4:31b
 "Level" = "レベル"; // qwen3.8:27b
+"Discharging" = "放電中";
+"On power" = "電源で動作中";
+"Time left" = "残り %0";
+"Time until full" = "あと %0で満充電";
+"Level stays the same" = "残量は変わりません";
+"Plugged in, but running on battery" = "電源接続中ですが、バッテリーで動作中";
+"Power runs the Mac and charges the battery" = "電源で Mac を動かしながら充電中";
+"The battery is resting" = "バッテリーは休止中";
+"Charger too weak, the battery helps out" = "充電器の出力不足をバッテリーが補助中";
+"Low battery, connect power" = "残量わずか、電源につないでください";
+"Not plugged in" = "電源に接続されていません";
+"Voltage, current, capacity, adapter" = "電圧、電流、容量、アダプタ";
+"Adapter" = "電源";
+"Using the most power" = "電力を多く使うアプリ";
 
 // Bluetooth
 "No Bluetooth devices are available" = "利用可能な Bluetooth デバイスがありません";

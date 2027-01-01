@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Cela sera visible dans le widget de texte"; // qwen3.8:27b
 
 // Battery
-"Source" = "Source";
 "AC Power" = "Alimentation secteur";
 "Battery Power" = "Alimentation batterie";
 "Time" = "Temps";
@@ -490,9 +489,6 @@
 "Temperature" = "Température";
 "Power adapter" = "Adaptateur secteur";
 "Power" = "Puissance";
-"Is charging" = "En charge";
-"Time to discharge" = "Temps restant";
-"Time to charge" = "Temps de charge";
 "Calculating" = "Calcul en cours";
 "Fully charged" = "Complètement chargée";
 "Low level notification" = "Notification de niveau faible";
@@ -557,6 +553,20 @@
 "Plugged in" = "Branché"; // gemma4:31b
 "Charging" = "En charge"; // gemma4:31b
 "Level" = "Niveau"; // qwen3.8:27b
+"Discharging" = "En décharge";
+"On power" = "Sur secteur";
+"Time left" = "Encore %0";
+"Time until full" = "Pleine dans %0";
+"Level stays the same" = "Le niveau reste stable";
+"Plugged in, but running on battery" = "Branché, mais utilise la batterie";
+"Power runs the Mac and charges the battery" = "Le secteur alimente le Mac et la batterie";
+"The battery is resting" = "La batterie est au repos";
+"Charger too weak, the battery helps out" = "Chargeur trop faible, la batterie aide";
+"Low battery, connect power" = "Batterie faible, branchez le chargeur";
+"Not plugged in" = "Non branché";
+"Voltage, current, capacity, adapter" = "Tension, courant, capacité, chargeur";
+"Adapter" = "Secteur";
+"Using the most power" = "Consomment le plus";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Aucun appareil Bluetooth n'est disponible";

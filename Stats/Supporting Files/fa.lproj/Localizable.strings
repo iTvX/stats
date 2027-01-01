@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "این در ویجت متن قابل مشاهده خواهد بود"; // qwen3.8:27b
 
 // Battery
-"Source" = "منبع";
 "AC Power" = "برق شهر";
 "Battery Power" = "نیروی باتری";
 "Time" = "زمان";
@@ -490,9 +489,6 @@
 "Temperature" = "دما";
 "Power adapter" = "آداپتور برق";
 "Power" = "نیرو";
-"Is charging" = "در حال شارژ";
-"Time to discharge" = "زمان خالی شدن شارژ";
-"Time to charge" = "زمان شارژ";
 "Calculating" = "محاسبه";
 "Fully charged" = "شارژ کامل";
 "Low level notification" = "نوتیفیکیشن سطح کم";
@@ -557,6 +553,20 @@
 "Plugged in" = "متصل"; // gemma4:31b
 "Charging" = "در حال شارژ"; // gemma4:31b
 "Level" = "سطح"; // qwen3.8:27b
+"Discharging" = "در حال تخلیه";
+"On power" = "با برق";
+"Time left" = "%0 باقی مانده";
+"Time until full" = "پر تا %0 دیگر";
+"Level stays the same" = "سطح شارژ ثابت است";
+"Plugged in, but running on battery" = "متصل است، اما از باتری استفاده می‌کند";
+"Power runs the Mac and charges the battery" = "برق، مک را روشن و باتری را شارژ می‌کند";
+"The battery is resting" = "باتری در حال استراحت است";
+"Charger too weak, the battery helps out" = "شارژر ضعیف است و باتری کمک می‌کند";
+"Low battery, connect power" = "باتری کم است، شارژر را وصل کنید";
+"Not plugged in" = "به برق وصل نیست";
+"Voltage, current, capacity, adapter" = "ولتاژ، جریان، ظرفیت، آداپتور";
+"Adapter" = "برق";
+"Using the most power" = "بیشترین مصرف برق";
 
 // Bluetooth
 "No Bluetooth devices are available" = "هیچ دیوایس بلوتوثی در دسترس نیست";

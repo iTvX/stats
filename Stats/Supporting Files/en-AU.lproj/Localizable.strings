@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "This will be visible in the text widget";
 
 // Battery
-"Source" = "Source";
 "AC Power" = "AC Power";
 "Battery Power" = "Battery Power";
 "Time" = "Time";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperature";
 "Power adapter" = "Power adapter";
 "Power" = "Power";
-"Is charging" = "Is charging";
-"Time to discharge" = "Time to discharge";
-"Time to charge" = "Time to charge";
 "Calculating" = "Calculating";
 "Fully charged" = "Fully charged";
 "Low level notification" = "When the charge drops to";
@@ -557,6 +553,20 @@
 "Plugged in" = "Plugged in";
 "Charging" = "Charging";
 "Level" = "Level";
+"Discharging" = "Discharging";
+"On power" = "On power";
+"Time left" = "%0 left";
+"Time until full" = "Full in %0";
+"Level stays the same" = "Level stays the same";
+"Plugged in, but running on battery" = "Plugged in, but running on battery";
+"Power runs the Mac and charges the battery" = "Power runs the Mac and charges the battery";
+"The battery is resting" = "The battery is resting";
+"Charger too weak, the battery helps out" = "Charger too weak, the battery helps out";
+"Low battery, connect power" = "Low battery, connect power";
+"Not plugged in" = "Not plugged in";
+"Voltage, current, capacity, adapter" = "Voltage, current, capacity, adapter";
+"Adapter" = "Adapter";
+"Using the most power" = "Using the most power";
 
 // Bluetooth
 "No Bluetooth devices are available" = "No Bluetooth devices are available";

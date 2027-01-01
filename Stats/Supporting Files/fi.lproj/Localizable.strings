@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Tämä näkyy tekstiwidgetissa"; // qwen3.8:27b
 
 // Battery
-"Source" = "Lähde";
 "AC Power" = "Verkkovirta";
 "Battery Power" = "Akkuvirta";
 "Time" = "Aika";
@@ -490,9 +489,6 @@
 "Temperature" = "Lämpötila";
 "Power adapter" = "Virtalähde";
 "Power" = "Teho";
-"Is charging" = "Lataa";
-"Time to discharge" = "Purkamisaika";
-"Time to charge" = "Latausaika";
 "Calculating" = "Lasketaan";
 "Fully charged" = "Täyteen ladattu";
 "Low level notification" = "Matala tason ilmoitus";
@@ -557,6 +553,20 @@
 "Plugged in" = "Kytketty"; // gemma4:31b
 "Charging" = "Ladataan"; // gemma4:31b
 "Level" = "Taso"; // qwen3.8:27b
+"Discharging" = "Purkautuu";
+"On power" = "Verkkovirralla";
+"Time left" = "%0 jäljellä";
+"Time until full" = "Täynnä: %0";
+"Level stays the same" = "Varaus pysyy samana";
+"Plugged in, but running on battery" = "Kytketty, mutta käyttää akkua";
+"Power runs the Mac and charges the battery" = "Virtalähde syöttää Macia ja lataa akkua";
+"The battery is resting" = "Akku lepää";
+"Charger too weak, the battery helps out" = "Laturi on liian heikko, akku auttaa";
+"Low battery, connect power" = "Akku vähissä, kytke laturi";
+"Not plugged in" = "Ei kytketty";
+"Voltage, current, capacity, adapter" = "Jännite, virta, kapasiteetti, laturi";
+"Adapter" = "Laturi";
+"Using the most power" = "Eniten virtaa käyttävät";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Bluetooth-laitteita ei ole saatavilla";

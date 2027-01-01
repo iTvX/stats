@@ -480,7 +480,6 @@
 "This will be visible in the text widget" = "Detta kommer att vara synligt i textwidgeten"; // qwen3.8:27b
 
 // Battery
-"Source" = "Källa";
 "AC Power" = "Nätström";
 "Battery Power" = "Batteri";
 "Time" = "Tid";
@@ -490,9 +489,6 @@
 "Temperature" = "Temperatur";
 "Power adapter" = "Strömadapter";
 "Power" = "Effekt";
-"Is charging" = "Laddar";
-"Time to discharge" = "Tid till urladdning";
-"Time to charge" = "Tid till fulladdning";
 "Calculating" = "Beräknar";
 "Fully charged" = "Fulladdad";
 "Low level notification" = "Låg nivånotis";
@@ -557,6 +553,20 @@
 "Plugged in" = "Ansluten"; // gemma4:31b
 "Charging" = "Laddas"; // gemma4:31b
 "Level" = "Nivå"; // qwen3.8:27b
+"Discharging" = "Laddas ur";
+"On power" = "På nätström";
+"Time left" = "%0 kvar";
+"Time until full" = "Full om %0";
+"Level stays the same" = "Nivån är oförändrad";
+"Plugged in, but running on battery" = "Ansluten, men går på batteri";
+"Power runs the Mac and charges the battery" = "Adaptern driver datorn och laddar";
+"The battery is resting" = "Batteriet vilar";
+"Charger too weak, the battery helps out" = "Laddaren är för svag, batteriet hjälper till";
+"Low battery, connect power" = "Låg batterinivå, anslut strömmen";
+"Not plugged in" = "Inte ansluten";
+"Voltage, current, capacity, adapter" = "Spänning, ström, kapacitet, adapter";
+"Adapter" = "Adapter";
+"Using the most power" = "Använder mest ström";
 
 // Bluetooth
 "No Bluetooth devices are available" = "Inga Bluetooth-enheter tillgängliga";
