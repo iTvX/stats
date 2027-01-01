@@ -242,7 +242,7 @@ internal class PopupViewController: NSViewController {
 internal class PopupView: NSView {
     private var view: Popup_p? = nil
     
-    private var foreground: NSVisualEffectView
+    private var foreground: NSView
     private var background: NSView
     
     private let header: HeaderView
@@ -270,17 +270,24 @@ internal class PopupView: NSView {
         self.windowHeight = NSScreen.main?.visibleFrame.height
         self.containerHeight = self.body.documentView?.frame.height
         
-        self.foreground = NSVisualEffectView(frame: frame)
-        self.foreground.material = .titlebar
-        self.foreground.blendingMode = .behindWindow
-        self.foreground.state = .active
-        self.foreground.wantsLayer = true
-        self.foreground.layer?.backgroundColor = NSColor.red.cgColor
-        self.foreground.layer?.cornerRadius = 6
-        
         self.background = NSView(frame: frame)
         self.background.wantsLayer = true
-        self.foreground.addSubview(self.background)
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView(frame: frame)
+            glass.cornerRadius = 16 // the corners of the window
+            glass.contentView = self.background
+            self.foreground = glass
+        } else {
+            let blur = NSVisualEffectView(frame: frame)
+            blur.material = .titlebar
+            blur.blendingMode = .behindWindow
+            blur.state = .active
+            blur.wantsLayer = true
+            blur.layer?.backgroundColor = NSColor.red.cgColor
+            blur.layer?.cornerRadius = 6
+            blur.addSubview(self.background)
+            self.foreground = blur
+        }
         
         super.init(frame: frame)
         
@@ -302,7 +309,12 @@ internal class PopupView: NSView {
     }
     
     override func updateLayer() {
-        self.background.layer?.backgroundColor = self.isDarkMode ? .clear : NSColor.white.cgColor
+        if #available(macOS 26.0, *) {
+            // Glass takes the colours of the desktop. The tint keeps texts readable on any of them.
+            self.background.layer?.backgroundColor = self.isDarkMode ? CGColor(gray: 0.11, alpha: 0.6) : CGColor(gray: 1, alpha: 0.6)
+        } else {
+            self.background.layer?.backgroundColor = self.isDarkMode ? .clear : NSColor.white.cgColor
+        }
     }
     
     fileprivate func setView(_ view: Popup_p?) {

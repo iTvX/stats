@@ -515,9 +515,18 @@ private extension NSColor {
     static let batteryCharge = NSColor.state(dark: 0x34D073, light: 0x107A3C)
     static let batteryDrain = NSColor.state(dark: 0xFF9533, light: 0xBF4E06)
     static let batteryLow = NSColor.state(dark: 0xFF6259, light: 0xCF222B)
-    // The dark window is translucent and gets grey over a bright desktop, so the card brings its own dark ground.
-    static let card = NSColor(name: nil) { $0.isDark ? NSColor(hex: 0x232326).withAlphaComponent(0.75) : .black.withAlphaComponent(0.04) }
-    static let cardBorder = NSColor(name: nil) { $0.isDark ? .white.withAlphaComponent(0.10) : .black.withAlphaComponent(0.06) }
+    // The window is translucent, so the card brings its own ground. Only the light window before macOS 26 is solid white.
+    static let card = NSColor(name: nil) {
+        if #available(macOS 26.0, *) {
+            return $0.isDark ? .black.withAlphaComponent(0.34) : .white.withAlphaComponent(0.55)
+        }
+        return $0.isDark ? NSColor(hex: 0x232326).withAlphaComponent(0.75) : .black.withAlphaComponent(0.04)
+    }
+    static let cardBorder = NSColor(name: nil) {
+        if $0.isDark { return .white.withAlphaComponent(0.10) }
+        if #available(macOS 26.0, *) { return .white.withAlphaComponent(0.55) }
+        return .black.withAlphaComponent(0.06)
+    }
     static let track = NSColor(name: nil) { $0.isDark ? .white.withAlphaComponent(0.10) : .black.withAlphaComponent(0.08) }
     
     private static func state(dark: Int, light: Int) -> NSColor {

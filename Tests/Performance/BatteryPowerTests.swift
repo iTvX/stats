@@ -48,6 +48,24 @@ final class BatteryPowerTests: XCTestCase {
         XCTAssertEqual(flow.mac ?? 0, 14.2, accuracy: 0.001)
     }
     
+    func testOnlySplitFlowsHaveATotal() {
+        XCTAssertEqual(PowerFlow(self.charging).total ?? 0, 45.7, accuracy: 0.001)
+        XCTAssertEqual(PowerFlow(self.weak).total ?? 0, 37.8, accuracy: 0.001)
+        [self.resting, self.held, self.unplugged].forEach {
+            XCTAssertFalse(PowerFlow($0).split)
+            XCTAssertNil(PowerFlow($0).total)
+        }
+        // The adapter charges the battery and the Mac takes next to nothing: one ribbon, no total.
+        var reading = self.charging
+        reading.adapter = 31.9
+        XCTAssertFalse(PowerFlow(reading).split)
+        XCTAssertNil(PowerFlow(reading).total)
+        // The split is unknown, but the adapter still tells what comes in.
+        reading = PowerReading(connected: true, charging: true, adapter: 40)
+        XCTAssertTrue(PowerFlow(reading).split)
+        XCTAssertEqual(PowerFlow(reading).total, 40)
+    }
+    
     func testChargingPowerFallsBackToCurrentAndVoltage() {
         var reading = self.charging
         reading.charge = nil
