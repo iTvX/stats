@@ -80,6 +80,17 @@ internal struct PowerFlow: Codable, Equatable {
         }
     }
     
+    /// Two flows at once: the adapter feeds the Mac and the battery, or the adapter and the battery feed the Mac.
+    var split: Bool {
+        self.state == .assisted || (self.state == .charging && (self.mac ?? PowerFlow.threshold) >= PowerFlow.threshold)
+    }
+    
+    /// The sum of both flows. A single flow has none, its own number already says it.
+    var total: Double? {
+        guard self.split else { return nil }
+        return self.state == .charging ? self.adapter : self.mac
+    }
+    
     init(_ reading: PowerReading) {
         self.init(reading, state: reading.state)
     }

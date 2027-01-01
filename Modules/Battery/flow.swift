@@ -31,6 +31,7 @@ internal class PowerFlowView: NSView {
         let symbols: [String]
         let title: String
         let y: CGFloat
+        var total: Double? = nil // W, on the end that two ribbons share
     }
     
     private struct Ribbon {
@@ -101,11 +102,12 @@ internal class PowerFlowView: NSView {
         let scene = self.makeScene(flow)
         self.scene = scene
         self.updateMarks(scene)
-        self.setAccessibilityLabel(scene.ribbons.enumerated().map { (index, ribbon) in
+        let total = (scene.left + scene.right).compactMap { node in node.total.map { "\(node.title): \(self.formatTotal($0))" } }
+        self.setAccessibilityLabel((total + scene.ribbons.enumerated().map { (index, ribbon) in
             let from = scene.left[min(index, scene.left.count-1)].title
             let to = scene.right[min(index, scene.right.count-1)].title
             return "\(from) → \(to)" + (ribbon.watts.map { ": \(self.format($0)) W" } ?? "")
-        }.joined(separator: ", "))
+        }).joined(separator: ", "))
         
         if changed && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             let fade = CATransition()
@@ -120,6 +122,10 @@ internal class PowerFlowView: NSView {
         String(format: watts >= 99.95 ? "%.0f" : "%.1f", watts)
     }
     
+    private func formatTotal(_ watts: Double) -> String {
+        String(format: "%.0f W", watts)
+    }
+    
     // MARK: - Geometry
     
     private func makeScene(_ flow: PowerFlow) -> Scene {
@@ -132,8 +138,7 @@ internal class PowerFlowView: NSView {
         let battery = { (y: CGFloat) in Node(symbols: self.batterySymbols(charging: flow.state == .charging), title: localizedString("Battery"), y: y) }
         let mac = { (y: CGFloat) in Node(symbols: ["laptopcomputer"], title: "Mac", y: y) }
         
-        let split = flow.state == .assisted || (flow.state == .charging && (flow.mac ?? PowerFlow.threshold) >= PowerFlow.threshold)
-        guard split else {
+        guard flow.split else {
             let watts = flow.state == .charging ? flow.battery : flow.mac
             let thickness = 60 + 40*CGFloat(pow(min((watts ?? 10)/100, 1), 0.6))
             let rect = CGRect(x: 0, y: (height - thickness)/2, width: width, height: thickness)
@@ -174,20 +179,24 @@ internal class PowerFlowView: NSView {
         let outline = place(self.splitPath(joined: gap/2...(height - gap/2), top: 0...first, bottom: (first + gap)...height, joint: gap/2 + first))
         
         if mirror {
+            var target = mac(height/2)
+            target.total = flow.total
             return Scene(
                 ribbons: [
                     Ribbon(path: firstPath, colors: [Paint.adapter, Paint.mac], watts: flow.adapter, y: firstMiddle, height: first),
                     Ribbon(path: secondPath, colors: [drain, drainToMac, Paint.mac], watts: flow.battery, y: secondMiddle, height: second)
                 ],
-                outline: outline, joint: Paint.mac, left: [adapter(firstEnd), battery(secondEnd)], right: [mac(height/2)]
+                outline: outline, joint: Paint.mac, left: [adapter(firstEnd), battery(secondEnd)], right: [target]
             )
         }
+        var source = adapter(height/2)
+        source.total = flow.total
         return Scene(
             ribbons: [
                 Ribbon(path: firstPath, colors: [Paint.adapter, Paint.adapterToCharge, Paint.charge], watts: flow.battery, y: firstMiddle, height: first),
                 Ribbon(path: secondPath, colors: [Paint.adapter, Paint.mac], watts: flow.mac, y: secondMiddle, height: second)
             ],
-            outline: outline, joint: Paint.adapter, left: [adapter(height/2)], right: [battery(firstEnd), mac(secondEnd)]
+            outline: outline, joint: Paint.adapter, left: [source], right: [battery(firstEnd), mac(secondEnd)]
         )
     }
     
@@ -326,8 +335,11 @@ internal class PowerFlowView: NSView {
             title = text(max(10*48/title.size().width, 8))
         }
         let size = title.size()
+        let total = node.total.map { NSAttributedString(string: self.formatTotal($0), attributes: [.font: roundedFont(12, .bold), .foregroundColor: NSColor.white]) }
+        let totalSize = total?.size() ?? .zero
         let (box, line): (CGFloat, CGFloat) = (17, ceil(size.height))
-        let top = node.y - (box + 2 + line)/2
+        let top = node.y - (box + 2 + line + ceil(totalSize.height))/2
+        total?.draw(at: CGPoint(x: x - totalSize.width/2, y: top + box + 2 + line))
         title.draw(at: CGPoint(x: min(max(x - size.width/2, 4), PowerFlowView.size.width - 4 - size.width), y: top + box + 2))
         
         let config = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold).applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
