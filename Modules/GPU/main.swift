@@ -233,10 +233,10 @@ public class GPU: Module {
                     var replacement: String? = nil
                     
                     switch pair.key {
-                    case "$usage": replacement = "\(Int(utilization*100))%"
-                    case "$render": replacement = "\(Int((selectedGPU.renderUtilization ?? 0)*100))%"
-                    case "$tiler": replacement = "\(Int((selectedGPU.tilerUtilization ?? 0)*100))%"
-                    case "$ane": replacement = "\(Int((selectedGPU.aneUtilization ?? 0)*100))%"
+                    case "$usage": replacement = "\(utilization.percent)%"
+                    case "$render": replacement = "\((selectedGPU.renderUtilization ?? 0).percent)%"
+                    case "$tiler": replacement = "\((selectedGPU.tilerUtilization ?? 0).percent)%"
+                    case "$ane": replacement = "\((selectedGPU.aneUtilization ?? 0).percent)%"
                     case "$memory": replacement = Units(bytes: Int64(selectedGPU.memory ?? 0)).getReadableMemory(style: .memory)
                     case "$fps": replacement = "\(Int((selectedGPU.fps ?? 0).rounded()))"
                     default: return

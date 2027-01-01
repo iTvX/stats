@@ -922,7 +922,7 @@ private class LegendView: NSView {
         if self.showUsedSpace {
             percentage = Int((Double(self.size - free) / Double(self.size)) * 100)
         } else {
-            percentage = Int((Double(free) / Double(self.size)).rounded(toPlaces: 2) * 100)
+            percentage = (Double(free) / Double(self.size)).percent
         }
         
         return "\(percentage < 0 ? 0 : percentage)%"

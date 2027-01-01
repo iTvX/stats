@@ -333,7 +333,7 @@ internal class Popup: PopupWrapper {
             self.dashboardBatteryStatus?.stringValue = localizedString("Plugged in")
         }
         
-        self.levelField?.stringValue = "\(Int(abs(value.level) * 100))%"
+        self.levelField?.stringValue = "\(abs(value.level).percent)%"
         self.levelField?.toolTip = "\(value.currentCapacity) mAh"
         
         self.sourceField?.stringValue = localizedString(value.powerSource)

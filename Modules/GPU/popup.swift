@@ -246,11 +246,11 @@ internal class Popup: PopupWrapper {
     
     private func renderLoad(_ value: GPU_Info) {
         if let utilization = value.utilization {
-            self.usageCircle?.toolTip = "\(localizedString("GPU utilization")): \(Int(utilization.rounded(toPlaces: 2) * 100))%"
+            self.usageCircle?.toolTip = "\(localizedString("GPU utilization")): \(utilization.percent)%"
             self.usageCircle?.setValue(utilization)
             self.usageCircle?.display()
         }
-        self.aneField?.stringValue = value.aneUtilization.map { "\(Int($0*100))%" } ?? "n/a"
+        self.aneField?.stringValue = value.aneUtilization.map { "\($0.percent)%" } ?? "n/a"
         self.memoryField?.stringValue = value.memory.map { Units(bytes: Int64($0)).getReadableMemory(style: .memory) } ?? "n/a"
         self.fpsField?.stringValue = value.fps.map { "\(Int($0.rounded()))" } ?? "n/a"
         

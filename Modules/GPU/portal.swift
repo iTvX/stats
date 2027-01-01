@@ -57,16 +57,16 @@ public class Portal: PortalWrapper {
         DispatchQueue.main.async(execute: {
             if (self.window?.isVisible ?? false) || !self.initialized {
                 if let value = value.utilization {
-                    self.usageField?.stringValue = "\(Int(value*100))%"
+                    self.usageField?.stringValue = "\(value.percent)%"
                 }
                 if let value = value.aneUtilization {
-                    self.aneField?.stringValue = "\(Int(value*100))%"
+                    self.aneField?.stringValue = "\(value.percent)%"
                 }
                 if let value = value.fps {
                     self.fpsField?.stringValue = "\(Int(value.rounded()))"
                 }
                 
-                self.circle.toolTip = "\(localizedString("GPU utilization")): \(Int(value.utilization!*100))%"
+                self.circle.toolTip = "\(localizedString("GPU utilization")): \(value.utilization!.percent)%"
                 self.circle.setValue(value.utilization!)
                 
                 self.initialized = true

@@ -766,7 +766,7 @@ private class LegendView: NSStackView {
             percentage = Int((Double(self.size - free) / Double(self.size)) * 100)
             value = localizedString("Used disk memory", DiskSize(usedSpace).getReadableMemory(), DiskSize(self.size).getReadableMemory())
         } else {
-            percentage = Int((Double(free) / Double(self.size)).rounded(toPlaces: 2) * 100)
+            percentage = (Double(free) / Double(self.size)).percent
             value = localizedString("Free disk memory", DiskSize(free).getReadableMemory(), DiskSize(self.size).getReadableMemory())
         }
         

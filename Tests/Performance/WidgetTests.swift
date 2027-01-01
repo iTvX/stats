@@ -43,6 +43,14 @@ final class WidgetPerformanceTests: XCTestCase {
         wait(for: [drained], timeout: 2)
     }
     
+    func testWholePercentsKeepTheirNumber() {
+        for percent in 0...100 {
+            XCTAssertEqual((Double(percent) / 100).percent, percent)
+        }
+        XCTAssertEqual(0.5749.percent, 57)
+        XCTAssertEqual(0.5751.percent, 58)
+    }
+    
     func testMiniSkipsInvisibleValueChanges() {
         let view = Mini(title: "CPU", config: ["Color": SColor.monochrome.key], preview: true)
         view.setValue(0.401)

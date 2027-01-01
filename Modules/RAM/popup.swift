@@ -347,8 +347,8 @@ internal class Popup: PopupWrapper {
         
         self.sliderView = self.sliderView(
             action: #selector(self.toggleLineChartFixedScale),
-            value: Int(self.lineChartFixedScale * 100),
-            initialValue: "\(Int(self.lineChartFixedScale * 100)) %"
+            value: self.lineChartFixedScale.percent,
+            initialValue: "\(self.lineChartFixedScale.percent) %"
         )
         self.chartPrefSection = PreferencesSection([
             PreferencesRow(localizedString("Chart color"), component: self.colorSelectView(
