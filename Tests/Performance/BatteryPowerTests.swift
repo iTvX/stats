@@ -157,4 +157,85 @@ final class BatteryPowerTests: XCTestCase {
         self.time += 60
         XCTAssertEqual(self.run(filter, [self.weak]).map(\.state), [.assisted])
     }
+    
+    // MARK: - Live charger
+    
+    // Recorded on a MacBook Pro with a 90 W adapter: 4381 mA into the battery, as the SMC reader returns it.
+    private let sensor: Double = Double(UInt32(4381).byteSwapped)
+    private let pluggedIn = PowerReading(connected: true, charging: false, current: -902, voltage: 12.1, adapter: 64, battery: 1.1)
+    private let charged = PowerReading(connected: true, charging: true, current: 4341, voltage: 12.65, adapter: 9.9, battery: 1.1, charge: 54.9)
+    
+    private func live(_ charger: LiveCharger, _ reading: PowerReading, _ sensor: Double?, system: Double? = 9) -> PowerReading {
+        var reading = reading
+        charger.apply(to: &reading, sensor: sensor, system: system)
+        return reading
+    }
+    
+    func testChargerCurrentIsDecoded() {
+        XCTAssertEqual(LiveCharger.current(2803302400), 6055)
+        XCTAssertEqual(LiveCharger.current(1846804480), 5230)
+        [nil, 0, 255, 5230, -1, 1.5, .nan, .infinity, Double(UInt32.max)].forEach { XCTAssertNil(LiveCharger.current($0)) }
+    }
+    
+    func testChargingIsSeenBeforeMacOSReportsIt() {
+        let charger = LiveCharger()
+        let filter = PowerFlowFilter()
+        let readings = [self.unplugged, self.live(charger, self.pluggedIn, nil), self.live(charger, self.pluggedIn, self.sensor)]
+        let flows = self.run(filter, readings)
+        XCTAssertEqual(flows.map(\.state), [.battery, .external, .charging])
+        XCTAssertTrue(flows[2].split)
+        XCTAssertEqual(flows[2].battery ?? 0, 55, accuracy: 0.001)
+        XCTAssertEqual(flows[2].mac ?? 0, 9, accuracy: 0.001)
+    }
+    
+    func testEndOfChargingIsSeenBeforeMacOSReportsIt() {
+        let charger = LiveCharger()
+        let readings = [self.sensor, nil, nil].map { self.live(charger, self.charged, $0) }
+        XCTAssertEqual(readings.map(\.charging), [true, true, false]) // a single missing value could be a failed reading
+        let flow = PowerFlow(readings[2])
+        XCTAssertEqual(flow.state, .external)
+        XCTAssertEqual(flow.mac, 9.9)
+        XCTAssertEqual(readings[2].current, 0)
+    }
+    
+    func testMacsWithoutAChargerSensorKeepTheStateFromMacOS() {
+        let charger = LiveCharger()
+        for _ in 0..<5 {
+            let reading = self.live(charger, self.charging, nil)
+            XCTAssertTrue(reading.charging)
+            XCTAssertEqual(reading.charge, 31.5)
+            XCTAssertFalse(self.live(charger, self.pluggedIn, nil).charging)
+        }
+    }
+    
+    func testChargerSensorIsIgnoredWithoutAnAdapter() {
+        let reading = self.live(LiveCharger(), self.unplugged, self.sensor)
+        XCTAssertFalse(reading.charging)
+        XCTAssertEqual(PowerFlow(reading).state, .battery)
+    }
+    
+    func testAdapterAtItsLimit() {
+        // The charger allows 7.3 A, but the adapter has only 75 W left for the battery.
+        var reading = self.pluggedIn
+        reading.adapter = 83.3
+        reading.voltage = 12.7
+        let sensor = Double(UInt32(7314).byteSwapped)
+        XCTAssertEqual(PowerFlow(self.live(LiveCharger(), reading, sensor, system: 8.3)).battery ?? 0, 75, accuracy: 0.001)
+        // Without the power of the Mac the battery can not get more than the adapter gives.
+        XCTAssertEqual(PowerFlow(self.live(LiveCharger(), reading, sensor, system: nil)).battery ?? 0, 83.3, accuracy: 0.001)
+    }
+    
+    func testWrongSystemPowerDoesNotInflateTheCharge() {
+        // The sensor reads below zero for a moment when the charging starts or stops.
+        let flow = PowerFlow(self.live(LiveCharger(), self.pluggedIn, self.sensor, system: -41))
+        XCTAssertEqual(flow.battery ?? 0, 12.1 * 4.381 * 1.1, accuracy: 0.001)
+        XCTAssertEqual(PowerFlow(self.live(LiveCharger(), self.pluggedIn, self.sensor, system: 70)).battery ?? 0, 12.1 * 4.381, accuracy: 0.001)
+    }
+    
+    func testWeakAdapterStaysVisibleWithALiveCharger() {
+        let charger = LiveCharger()
+        _ = self.live(charger, self.charging, self.sensor)
+        _ = self.live(charger, self.weak, nil)
+        XCTAssertEqual(PowerFlow(self.live(charger, self.weak, nil)).state, .assisted)
+    }
 }
