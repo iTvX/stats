@@ -161,16 +161,30 @@ internal class UsageReader: Reader<Battery_Usage> {
         }
         self.usage.ACwatts = ACwatts
         
+        self.usage.adapterPower = SMC.shared.getValue("PDTR") ?? 0
+        
+        var live = PowerReading(
+            connected: !self.usage.isBatteryPowered,
+            charging: self.usage.isCharging,
+            current: self.usage.current,
+            voltage: self.usage.voltage,
+            adapter: self.usage.adapterPower > 0 ? self.usage.adapterPower : nil
+        )
+        live.applyLiveCharger()
+        self.usage.isCharging = live.charging
+        self.usage.current = live.current
+        
         let calculatedPower = self.usage.voltage * (Double(self.usage.current) / 1000)
         let isChargingOnARM = isARM && self.usage.isCharging
-        if isChargingOnARM, let power = batteryData?["BatteryPower"] as? NSNumber, power.int64Value > 0 {
+        if let charge = live.charge, charge > 0 {
+            self.usage.batteryPower = charge
+        } else if isChargingOnARM, let power = batteryData?["BatteryPower"] as? NSNumber, power.int64Value > 0 {
             self.usage.batteryPower = Double(power.int64Value) / 1000
         } else if isChargingOnARM && self.usage.voltage > 0 && self.usage.current > 0 {
             self.usage.batteryPower = calculatedPower
         } else {
             self.usage.batteryPower = isARM ? (SMC.shared.getValue("PPBR") ?? calculatedPower) : calculatedPower
         }
-        self.usage.adapterPower = SMC.shared.getValue("PDTR") ?? 0
         self.usage.adapterVoltage = 0
         if !self.usage.isBatteryPowered, let adapterDetails = self.getAdapterDetails() {
             self.usage.adapterVoltage = Double(adapterDetails["AdapterVoltage"] as? Int ?? 0) / 1000
@@ -268,6 +282,13 @@ internal class UsageReader: Reader<Battery_Usage> {
     }
 }
 
+private extension PowerReading {
+    mutating func applyLiveCharger() {
+        guard isARM, self.connected else { return }
+        LiveCharger.shared.apply(to: &self, sensor: SMC.shared.getValue(LiveCharger.key), system: SMC.shared.getValue("PSTR"))
+    }
+}
+
 /// Reads the live power only while the popup is open.
 internal class PowerReader: Reader<PowerFlow> {
     private let service: io_service_t = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
@@ -303,6 +324,7 @@ internal class PowerReader: Reader<PowerFlow> {
             if charging, let data = self.property("BatteryData") as? [String: Any], let power = data["BatteryPower"] as? NSNumber {
                 reading.charge = Double(power.int64Value) / 1000
             }
+            reading.applyLiveCharger()
         }
         
         self.callback(self.filter.add(reading, at: ProcessInfo.processInfo.systemUptime))

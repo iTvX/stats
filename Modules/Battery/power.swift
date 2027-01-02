@@ -52,6 +52,57 @@ internal struct PowerReading {
     }
 }
 
+/// macOS tells up to a minute late that the charging started or stopped. The charger itself reports it at once.
+internal final class LiveCharger {
+    static let shared = LiveCharger()
+    static let key: String = "CHBI"
+    
+    private static let maxCurrent: UInt32 = 20_000 // mA
+    private static let tolerance: Double = 1.1
+    
+    private let lock = NSLock()
+    private var works: Bool = false // a sensor that never showed a current can not tell that the charging stopped
+    private var pauses: Int = 0 // readings in a row without a current
+    
+    /// Corrects a reading. The sensors are nil when they are missing or zero.
+    func apply(to reading: inout PowerReading, sensor: Double?, system: Double?) {
+        guard reading.connected else { return }
+        let current = LiveCharger.current(sensor)
+        
+        self.lock.lock()
+        self.works = self.works || current != nil
+        self.pauses = current == nil ? self.pauses + 1 : 0
+        let stopped = self.works && self.pauses > 1 // one reading could be a failed one
+        self.lock.unlock()
+        
+        guard let current else {
+            if stopped {
+                reading.charging = false
+                reading.current = min(reading.current, 0)
+                reading.charge = nil
+            }
+            return
+        }
+        
+        // The charger reports what it allows. That is more than what flows when the adapter is at its limit.
+        let allowed = reading.voltage * Double(current) / 1000
+        let adapter = reading.adapter ?? .infinity
+        reading.charging = true
+        reading.current = current // the one from macOS can still be from before the adapter was connected
+        reading.charge = min(allowed, adapter)
+        if let system, adapter.isFinite, adapter > system {
+            reading.charge = min(adapter - system, allowed * LiveCharger.tolerance, adapter)
+        }
+    }
+    
+    /// Apple silicon stores the number in little endian, the SMC reader expects big endian.
+    static func current(_ sensor: Double?) -> Int? {
+        guard let sensor, let raw = UInt32(exactly: sensor) else { return nil }
+        let value = raw.byteSwapped
+        return value > 0 && value <= LiveCharger.maxCurrent ? Int(value) : nil
+    }
+}
+
 internal struct PowerFlow: Codable, Equatable {
     /// Flows below this many watts are noise and are not shown.
     static let threshold: Double = 1
